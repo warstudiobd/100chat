@@ -2,7 +2,13 @@
 
 ## Current status
 
-The project App ID is available in the launch defaults, and the user confirmed rotating the certificate that was exposed in chat. A protected `POST /api/v1/agora/token` handler now verifies a Supabase session and active room membership before issuing a 15-minute RTC token; the browser-side Agora helper is in `src/lib/agora-audio.js`. **Live audio is not wired into the room UI yet**: the prototype has no Supabase sign-in/real room membership flow, and its mic control remains a demo toggle. Keep the rotated certificate private; do not put it in source code, a `VITE_*` variable, or chat.
+The project App ID is available in the launch defaults, and the user confirmed rotating the certificate that was exposed in chat. A protected `POST /api/v1/agora/token` handler verifies a Supabase session and active room membership before issuing a 15-minute RTC token; the browser-side Agora helper is in `src/lib/agora-audio.js`. The standalone audio-test page at `/?audio-test=1` now supports email OTP sign-in, creating/joining real test rooms, and mic control. **The main room demo UI is still not connected to real room data/audio.** Keep the rotated certificate private; do not put it in source code, a `VITE_*` variable, or chat.
+
+## Quick audio test
+
+Open the Vercel preview with `?audio-test=1` appended. Sign in with an email magic link, create a test room, and copy its UUID. A second signed-in account can join using that UUID. Share the second account's user UUID with the host; the host grants its speaker seat, then the second account leaves and rejoins to refresh its role. Use the microphone button to publish audio.
+
+For testing, both people must be able to access the Vercel deployment and use separate Supabase accounts/devices. The App Certificate must be correctly saved in Vercel. If sign-in links do not return to the app, verify Supabase Auth's Site URL and Redirect URLs include the app's production and preview origins.
 
 ## 1. Configure the Agora project
 
@@ -42,7 +48,7 @@ The project now has `POST /api/v1/agora/token` implemented both as a Vercel func
 6. Return only `{ appId, channel, token, uid/account, expiresAt }`. Never log the token or certificate.
 7. Rate-limit token creation and return generic authorization errors.
 
-The project currently has a Supabase `room_members` table with RLS and `join_room` / `leave_room` RPCs, but the app has not yet been connected to Supabase Auth. Implement and test this endpoint before enabling microphone controls.
+The project has a Supabase `room_members` table with RLS and `join_room`, `leave_room`, and `set_room_member_role` RPCs. The audio-test page signs in with email OTP and uses these real membership rows. Main demo rooms still use mock IDs/data and do not use this backend.
 
 ## 4. Join and publish from the web client
 

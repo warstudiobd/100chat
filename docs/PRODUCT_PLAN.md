@@ -57,7 +57,7 @@ See [backend architecture](backend-architecture.md) for the schema outline, API 
 
 - **Supabase staging:** created as `lol-voice-chat-staging` in `ap-southeast-1` on the Free plan (project ref `qekqikzgamhjaonaszwz`). Auth, database, Realtime, and Storage report healthy.
 - **Database migrations applied:** `initial_app_schema` and `room_membership_rpc`. Local copies are in [`supabase/migrations/`](../supabase/migrations/). This creates the initial RLS-protected account, room, chat, catalog, wallet-ledger, payment-event, inventory, and reporting tables. Wallet/payment/inventory mutations have no direct client write policies.
-- **Vercel:** dedicated `lol-voice-chat` project created and linked to `warstudiobd/100`; Vite build settings are configured. Deployment from `arena/7ca3511b-100` is READY at [lol-voice-chat.vercel.app](https://lol-voice-chat.vercel.app). Agora variables are set as Sensitive across environments (values are hidden from this workspace); `SUPABASE_URL` and `SUPABASE_ANON_KEY` are configured for the API. Live room audio is not yet connected to the UI.
+- **Vercel:** dedicated `lol-voice-chat` project created and linked to `warstudiobd/100`; Vite build settings are configured. Deployment from `arena/7ca3511b-100` is READY at [lol-voice-chat.vercel.app](https://lol-voice-chat.vercel.app). Agora variables are set as Sensitive across environments (values are hidden from this workspace); Supabase server keys and public `VITE_*` app settings are configured. Supabase email sign-in redirect URLs include production, preview, and local test origins. The isolated audio-test page is implemented; the main room UI still uses mock data.
 - **Agora:** user confirmed the previously exposed certificate has been rotated. The replacement certificate has not been configured in a private API environment; do not reuse or store the exposed value.
 - **Google Play Console:** a new app is intended; package ID selected as `com.warstudiobd.lol`, but the Play app has not been created. Google Play Console has no available connector here, so app/product setup must be completed in the Play Console UI. No native Android client or Play Billing flow is built yet.
 
@@ -69,6 +69,7 @@ See [backend architecture](backend-architecture.md) for the schema outline, API 
 - Starter locale selector and translations for primary navigation and selected home/store copy; the rest of the UI is not fully translated or professionally reviewed.
 - Demo catalog of 1,000 luxury gift listings, 36 frames, 36 entry effects, 36 colored name tags, VIP 1–7, SVIP 1–5, and 24 badges. Many catalog variants reuse a few bundled demo animations; this is not a finished unique asset library.
 - Animation renderer code for Lottie, SVGA, GIF, MP4, PNG, and WebP. A valid native SVGA sample still needs render testing.
+- Standalone `/?audio-test=1` test page with Supabase email OTP sign-in, room creation/join, speaker promotion, and Agora microphone flow. This is a test harness, not yet the main app's room UI.
 - Express animation upload endpoint with role/JWT gating when configured, plus a Supabase-authenticated Agora token endpoint at `/api/v1/agora/token` in both the local Express API and Vercel serverless API.
 - Prisma schema and seed files, not yet validated/generated/migrated against a live database.
 
@@ -76,7 +77,7 @@ See [backend architecture](backend-architecture.md) for the schema outline, API 
 
 - App code connection to Supabase Auth/queries/Realtime, production RLS review, durable profile/catalog/inventory workflows, and server-side wallet mutations. A staging Supabase project and initial schema/RLS migrations now exist, but the app is not connected to them.
 - Native Android application packaging and Play Console setup.
-- Supabase sign-in in the app, persisted room creation/join/seat promotion UI, Agora helper integration into the room controls, and real-device room audio tests. The token endpoint and client audio helper are implemented but not yet connected to the demo UI.
+- Integration of the audio test flow into the primary room UI, remaining production room/chat features, and real-device audio validation. A test page already uses Supabase Auth, persistent test rooms, the Agora token endpoint, and the client audio helper; its behavior still needs end-to-end testing with two signed-in devices.
 - Actual multiplayer backend, persistent chat, room membership, or production realtime authorization.
 - Transactional wallet ledger, Play purchase verification, PayWise integration, or cash-out.
 - Production moderation operations, push delivery, account-deletion/privacy workflows, load testing, backups, and monitoring.

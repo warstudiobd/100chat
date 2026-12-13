@@ -1,6 +1,8 @@
 const tokenEndpoint='/api/v1/agora/token';
 
-async function requestRtcToken(roomId,accessToken){
+async function requestRtcToken(roomId,accessTokenSource){
+  const accessToken=typeof accessTokenSource==='function'?await accessTokenSource():accessTokenSource;
+  if(!accessToken)throw new Error('Your sign-in session expired. Sign in again to continue.');
   const response=await fetch(tokenEndpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${accessToken}`},body:JSON.stringify({roomId})});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(payload.error||'Could not authorize room audio.');
