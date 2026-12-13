@@ -57,7 +57,7 @@ See [backend architecture](backend-architecture.md) for the schema outline, API 
 
 - **Supabase staging:** created as `lol-voice-chat-staging` in `ap-southeast-1` on the Free plan (project ref `qekqikzgamhjaonaszwz`). Auth, database, Realtime, and Storage report healthy.
 - **Database migrations applied:** `initial_app_schema` and `room_membership_rpc`. Local copies are in [`supabase/migrations/`](../supabase/migrations/). This creates the initial RLS-protected account, room, chat, catalog, wallet-ledger, payment-event, inventory, and reporting tables. Wallet/payment/inventory mutations have no direct client write policies.
-- **Vercel:** no app project created yet. Vercel rejected GitHub repo linking because a GitHub Login Connection must first be added in Vercel. No unrelated Vercel project was changed.
+- **Vercel:** dedicated `lol-voice-chat` project created and linked to `warstudiobd/100`; Vite build settings are configured. Deployment from `arena/7ca3511b-100` is READY at [lol-voice-chat.vercel.app](https://lol-voice-chat.vercel.app). No Agora/Supabase environment variables are configured there yet; live audio is not enabled.
 - **Agora:** user confirmed the previously exposed certificate has been rotated. The replacement certificate has not been configured in a private API environment; do not reuse or store the exposed value.
 - **Google Play Console:** a new app is intended; package ID selected as `com.warstudiobd.lol`, but the Play app has not been created. Google Play Console has no available connector here, so app/product setup must be completed in the Play Console UI. No native Android client or Play Billing flow is built yet.
 
