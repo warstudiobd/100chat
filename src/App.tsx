@@ -19,12 +19,16 @@ import type {
 } from './lib/types';
 import type { ServerMessage } from './lib/types';
 import { GIFTS } from './lib/gifts';
+import { setTagOverrides } from './lib/tags';
+import type { AppConfig } from './lib/admin';
 import { TopBar } from './components/TopBar';
 import { HomePage } from './pages/HomePage';
 import { RoomPage } from './components/room/RoomPage';
 import { CreateRoomModal } from './components/CreateRoomModal';
 import { ProfileModal } from './components/ProfileModal';
 import { LeaveModal } from './components/LeaveModal';
+import { AdminPage } from './pages/AdminPage';
+import { StorePage } from './pages/StorePage';
 import { GiftTray } from './components/room/GiftTray';
 import { matchRoom, navigate, usePathname } from './lib/router';
 
@@ -74,6 +78,7 @@ function loadUser(): User {
 
 type HuddleContextValue = {
   user: User;
+  config: AppConfig | null;
   rooms: Room[];
   roomsLoading: boolean;
   status: SocketStatus;
@@ -81,6 +86,7 @@ type HuddleContextValue = {
   peers: Peer[];
   messages: ChatMessage[];
   coins: number;
+  tierId: string | null;
   role: 'host' | 'member' | null;
   micMuted: boolean;
   pttActive: boolean;
@@ -121,6 +127,7 @@ export function useHuddle() {
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User>(loadUser);
+  const [config, setConfig] = useState<AppConfig | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [status, setStatus] = useState<SocketStatus>('closed');
@@ -128,6 +135,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [peers, setPeers] = useState<Peer[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [coins, setCoins] = useState(120);
+  const [tierId, setTierId] = useState<string | null>(null);
   const [role, setRole] = useState<'host' | 'member' | null>(null);
   const [micMuted, setMicMuted] = useState(true);
   const [pttActive, setPttActive] = useState(false);
@@ -179,6 +187,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    let alive = true;
+    void api.getConfig().then((data) => {
+      if (!alive) return;
+      setConfig(data);
+      setTagOverrides(
+        Object.fromEntries(
+          data.categories.map((category) => [
+            category.id,
+            {
+              label: category.name,
+              color: category.color ?? '#C8FF4D',
+              icon: category.icon,
+              description: category.description,
+            },
+          ]),
+        ),
+      );
+    }).catch(() => {
+      // The static fallback catalogue keeps the page usable.
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
     void refreshRooms();
     const interval = window.setInterval(() => {
       void refreshRooms();
@@ -204,6 +238,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPeers([]);
     setMessages([]);
     joinedRef.current = false;
+    setTierId(null);
     setMicMuted(true);
     setPttActive(false);
     micMutedRef.current = true;
@@ -265,6 +300,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setPeers(message.peers);
           setMessages(message.messages);
           setCoins(message.coins);
+          setTierId(message.tierId ?? 'normal');
           setRole(message.role);
           setHandRaised(false);
           setDeafened(false);
@@ -585,6 +621,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value: HuddleContextValue = {
     user,
+    config,
     rooms,
     roomsLoading,
     status,
@@ -592,6 +629,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     peers,
     messages,
     coins,
+    tierId,
     role,
     micMuted,
     pttActive,
@@ -630,6 +668,7 @@ function Shell() {
   const {
     room,
     user,
+    config,
     coins,
     leaveRoom,
     sendGift,
@@ -666,8 +705,18 @@ function Shell() {
         onCreate={() => setCreateOpen(true)}
         onProfile={() => setProfileOpen(true)}
         onGift={() => setGiftOpen(true)}
+        onStore={() => navigate('/store')}
+        onAdmin={() => navigate('/admin')}
       />
-      {roomId ? <RoomPage /> : <HomePage onCreate={() => setCreateOpen(true)} />}
+      {pathname === '/admin' ? (
+        <AdminPage />
+      ) : pathname === '/store' ? (
+        <StorePage />
+      ) : roomId ? (
+        <RoomPage />
+      ) : (
+        <HomePage onCreate={() => setCreateOpen(true)} />
+      )}
       {createOpen && <CreateRoomModal onClose={() => setCreateOpen(false)} />}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
       {leaveOpen && (
@@ -683,7 +732,8 @@ function Shell() {
       {giftOpen && room && (
         <GiftTray
           coins={coins}
-          gifts={GIFTS}
+          gifts={config?.gifts ?? GIFTS}
+          categories={config?.giftCategories}
           onClose={() => setGiftOpen(false)}
           onSend={(giftId) => {
             setGiftOpen(false);

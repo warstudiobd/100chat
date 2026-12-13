@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { Button, Modal } from './ui';
-import { TAGS, tagColor } from '../lib/tags';
+import { tagColor } from '../lib/tags';
 import { api } from '../lib/api';
+import { navigate } from '../lib/router';
 import { useHuddle } from '../App';
-import type { Tag } from '../lib/types';
+import type { CategoryConfig } from '../lib/admin';
 
 export function CreateRoomModal({ onClose }: { onClose: () => void }) {
-  const { user, refreshRooms, pushToast } = useHuddle();
+  const { user, refreshRooms, pushToast, config } = useHuddle();
+  const categories = (config?.categories ?? []).filter((category) => category.id !== 'all');
+  const selectedCategory = categories.find((category) => category.id === tag);
   const [name, setName] = useState('');
-  const [tag, setTag] = useState('just-chat');
+  const [tag, setTag] = useState(categories[0]?.id ?? 'just-chat');
+  const [subcategory, setSubcategory] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -25,14 +30,14 @@ export function CreateRoomModal({ onClose }: { onClose: () => void }) {
     try {
       const created = await api.createRoom({
         name: trimmed,
-        tag: tag as Tag['id'],
+        tag,
+        subcategory: subcategory || undefined,
         description: description.trim(),
         userId: user.id,
       });
       await refreshRooms();
       onClose();
-      window.history.pushState({}, '', `/room/${created.id}`);
-      window.dispatchEvent(new PopStateEvent('popstate'));
+      navigate(`/room/${created.id}`);
       pushToast('Room created. The floor is yours.', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create the room.');
@@ -70,20 +75,39 @@ export function CreateRoomModal({ onClose }: { onClose: () => void }) {
       <div className="form-field">
         <span className="field-label">Mood</span>
         <div className="tag-picker">
-          {TAGS.map((item) => (
+          {categories.map((item) => (
             <button
               key={item.id}
               type="button"
               className={`tag-choice ${tag === item.id ? 'is-active' : ''}`}
               style={{ '--tag-color': tagColor(item.id) } as CSSProperties}
-              onClick={() => setTag(item.id)}
+              onClick={() => {
+                setTag(item.id);
+                setSubcategory('');
+              }}
             >
               <span className="tag-choice-dot" />
-              {item.label}
+              {item.name}
             </button>
           ))}
         </div>
       </div>
+
+      {(selectedCategory?.subcategories?.length ?? 0) > 0 && (
+        <div className="form-field">
+          <label htmlFor="room-subcategory">Subcategory</label>
+          <select
+            id="room-subcategory"
+            value={subcategory}
+            onChange={(event) => setSubcategory(event.target.value)}
+          >
+            <option value="">Any</option>
+            {selectedCategory?.subcategories?.map((sub) => (
+              <option key={sub.id} value={sub.id}>{sub.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="form-field">
         <label htmlFor="room-description">Description <span className="optional">optional</span></label>
@@ -103,18 +127,9 @@ export function CreateRoomModal({ onClose }: { onClose: () => void }) {
       <div className="modal-actions">
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button variant="primary" onClick={submit} disabled={busy}>
-          {busy ? 'Opening…' : 'Create room'} <ArrowUpRightPlaceholder />
+          {busy ? 'Opening…' : 'Create room'} <ArrowUpRight size={14} />
         </Button>
       </div>
     </Modal>
-  );
-}
-
-function ArrowUpRightPlaceholder() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 17 17 7" />
-      <path d="M8 7h9v9" />
-    </svg>
   );
 }

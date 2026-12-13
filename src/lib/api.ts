@@ -1,4 +1,5 @@
 import type { Room, Tag } from './types';
+import type { AppConfig } from './admin';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
@@ -27,8 +28,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   getRooms: () => request<Room[]>('/api/rooms'),
   getTags: () => request<Tag[]>('/api/tags'),
+  getConfig: () => request<AppConfig>('/api/config'),
   getHealth: () => request<{ ok: boolean; rooms: number; listeners: number }>('/api/health'),
-  createRoom: (input: { name: string; tag: string; description: string; userId: string }) =>
+  createRoom: (input: { name: string; tag: string; subcategory?: string; description: string; userId: string }) =>
     request<Room>('/api/rooms', {
       method: 'POST',
       body: JSON.stringify(input),

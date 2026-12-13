@@ -82,6 +82,32 @@ async function main() {
   const rooms = await fetch(`${BASE}/api/rooms`).then((r) => r.json());
   assert.ok(Array.isArray(rooms) && rooms.length > 0);
 
+  // Admin catalogue API: sign-in, CRUD, and restoration of the seed list.
+  const login = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@lol.chat', password: 'admin1234' }),
+  }).then((r) => r.json());
+  assert.ok(login.token, 'admin login should return a token');
+  const authHeaders = { Authorization: `Bearer ${login.token}`, 'Content-Type': 'application/json' };
+  const config = await fetch(`${BASE}/api/config`).then((r) => r.json());
+  assert.ok(Array.isArray(config.tabs) && config.tabs.length > 0);
+  assert.ok(Array.isArray(config.categories) && config.categories.length > 0);
+  assert.ok(Array.isArray(config.gifts) && config.gifts.length > 0);
+  const createdTab = await fetch(`${BASE}/api/admin/tabs`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ id: 'smoke-tab', label: 'Smoke', icon: 'chat', enabled: true }),
+  }).then((r) => r.json());
+  assert.equal(createdTab.id, 'smoke-tab');
+  const withTab = await fetch(`${BASE}/api/config`).then((r) => r.json());
+  assert.ok(withTab.tabs.some((tab) => tab.id === 'smoke-tab'));
+  await fetch(`${BASE}/api/admin/tabs/smoke-tab`, { method: 'DELETE', headers: authHeaders });
+  const restored = await fetch(`${BASE}/api/config`).then((r) => r.json());
+  assert.ok(!restored.tabs.some((tab) => tab.id === 'smoke-tab'));
+  assert.equal((await fetch(`${BASE}/api/admin/tabs`)).status, 401);
+  assert.equal((await fetch(`${BASE}/api/admin/tabs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 401);
+
   const created = await fetch(`${BASE}/api/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

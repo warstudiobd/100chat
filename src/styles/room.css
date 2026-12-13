@@ -900,6 +900,30 @@
   color: var(--accent);
 }
 
+.gift-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.gift-category {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gift-category.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0A0B07;
+}
+
 .gift-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1257,6 +1281,33 @@
 }
 
 /* Profile ------------------------------------------------------------------ */
+
+.profile-tier {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile-tier p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
 
 .profile-summary {
   display: flex;

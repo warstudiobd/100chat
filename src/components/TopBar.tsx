@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Gift, Plus, Settings } from 'lucide-react';
 import { Avatar, Button } from './ui';
 import { Logo } from './brand';
 import type { User } from '../lib/types';
@@ -12,15 +12,17 @@ type TopBarProps = {
   onCreate: () => void;
   onProfile: () => void;
   onGift: () => void;
+  onStore?: () => void;
+  onAdmin?: () => void;
 };
 
-export function TopBar({ user, inRoom, roomName, coins, onHome, onCreate, onProfile, onGift }: TopBarProps) {
+export function TopBar({ user, inRoom, roomName, coins, onHome, onCreate, onProfile, onGift, onStore, onAdmin }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <button type="button" className="brand" onClick={onHome} aria-label="Huddle home">
+        <button type="button" className="brand" onClick={onHome} aria-label="lol home">
           <Logo size={34} />
-          <span className="brand-word">huddle</span>
+          <span className="brand-word">lol</span>
           {inRoom && <span className="brand-live"><span className="live-dot" /> in room</span>}
         </button>
         <div className="topbar-context">
@@ -39,6 +41,16 @@ export function TopBar({ user, inRoom, roomName, coins, onHome, onCreate, onProf
             <button type="button" className="coin-pill" onClick={onGift} aria-label="Open gift tray">
               <span className="coin-dot" />
               {coins}
+            </button>
+          )}
+          {onStore && (
+            <button type="button" className="icon-button" onClick={onStore} aria-label="Gift shop" title="Gift shop">
+              <Gift size={16} />
+            </button>
+          )}
+          {onAdmin && (
+            <button type="button" className="icon-button" onClick={onAdmin} aria-label="Admin console" title="Admin console">
+              <Settings size={16} />
             </button>
           )}
           <Button variant="primary" size="sm" onClick={onCreate} className="topbar-create">

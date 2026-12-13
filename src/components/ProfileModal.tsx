@@ -4,7 +4,8 @@ import { AVATAR_COLORS } from '../lib/utils';
 import { useHuddle } from '../App';
 
 export function ProfileModal({ onClose }: { onClose: () => void }) {
-  const { user, updateProfile, pushToast, room, coins } = useHuddle();
+  const { user, updateProfile, pushToast, room, coins, config, tierId } = useHuddle();
+  const tier = config?.tiers.find((item) => item.id === (tierId ?? 'normal')) ?? config?.tiers[0] ?? null;
   const [name, setName] = useState(user.name);
   const [color, setColor] = useState(user.color);
 
@@ -41,6 +42,15 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
           <p>{room ? `Currently in ${room.name}` : 'Not in a room right now'}</p>
         </div>
       </div>
+
+      {tier && (
+        <div className="profile-tier">
+          <span className="tier-pill" style={{ color: tier.color ?? 'var(--accent)' }}>
+            {tier.badge} {tier.name}
+          </span>
+          {tier.benefits?.[0] ? <p>{tier.benefits[0]}</p> : null}
+        </div>
+      )}
 
       <div className="profile-field">
         <span className="field-label">Name</span>

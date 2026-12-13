@@ -11,10 +11,50 @@ import {
   STARTING_COINS,
   TAGS,
 } from './state.js';
+import {
+  CONFIG,
+  CONFIG_SECTIONS,
+  addConfigItem,
+  configSnapshot,
+  configValidation,
+  deleteConfigItem,
+  findConfigItem,
+  listConfig,
+  normaliseConfigItem,
+  replaceConfigItem,
+} from './config.js';
+import {
+  ROLE_LABELS,
+  ROLES,
+  authenticate,
+  createUser,
+  deleteUser,
+  issueToken,
+  listUsers,
+  publicUser,
+  revokeToken,
+  seedSuperAdmin,
+  updateUser,
+  verifyPassword,
+} from './accounts.js';
+import {
+  createOrganization,
+  deleteOrganization,
+  listOrganizations,
+  updateOrganization,
+} from './organizations.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 4000);
 const DIST_DIR = path.join(__dirname, '..', 'dist');
+
+// A single-process demo ships with one super admin; override the seed with
+// ADMIN_EMAIL / ADMIN_PASSWORD (and restart) to change it.
+seedSuperAdmin({
+  email: process.env.ADMIN_EMAIL ?? 'admin@lol.chat',
+  password: process.env.ADMIN_PASSWORD ?? 'admin1234',
+  name: 'Lol Admin',
+});
 
 const app = express();
 app.use(express.json({ limit: '64kb' }));
@@ -35,7 +75,7 @@ const nextId = (prefix) => `${prefix}-${Date.now().toString(36)}-${(messageSeq++
 
 function ensureUser(userId) {
   if (!users.has(userId)) {
-    users.set(userId, { coins: STARTING_COINS, giftsReceived: 0, roomsJoined: 0 });
+    users.set(userId, { coins: STARTING_COINS, giftsReceived: 0, roomsJoined: 0, tierId: 'normal' });
   }
   return users.get(userId);
 }
@@ -44,7 +84,7 @@ function seedRooms() {
   for (const seed of SEED_ROOMS) {
     const members = new Map();
     for (const m of seed.members) {
-      members.set(m.userId, { ...m, isHost: m.userId === seed.hostId, isBot: true, muted: false, hand: false, camera: false });
+      members.set(m.userId, { ...m, isHost: m.userId === seed.hostId, isBot: true, muted: false, hand: false, camera: false, tierId: 'normal' });
     }
     rooms.set(seed.id, {
       id: seed.id,
@@ -250,6 +290,7 @@ function joinRoom(ws, roomId, profile) {
     localPeerId: ws.peerId,
     messages: room.messages.slice(-60),
     coins: users.get(ws.userId).coins,
+    tierId: users.get(ws.userId).tierId ?? 'normal',
     role: room.hostId === ws.userId ? 'host' : 'member',
   });
 
@@ -408,7 +449,16 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.get('/api/tags', (_req, res) => {
-  res.json(TAGS);
+  res.json(
+    CONFIG.categories.map((category) => ({
+      id: category.id,
+      label: category.name,
+      color: category.color,
+      icon: category.icon,
+      description: category.description,
+      subcategories: category.subcategories,
+    })),
+  );
 });
 
 app.get('/api/rooms', (_req, res) => {
@@ -419,7 +469,17 @@ app.get('/api/rooms', (_req, res) => {
 app.post('/api/rooms', (req, res) => {
   const name = String(req.body?.name ?? '').trim().slice(0, 40);
   const description = String(req.body?.description ?? '').trim().slice(0, 140);
-  const tag = TAGS.some((t) => t.id === req.body?.tag) ? req.body.tag : 'just-chat';
+  if (CONFIG.categories.length === 0) {
+    res.status(400).json({ error: 'No room categories are configured.' });
+    return;
+  }
+  const category = CONFIG.categories.find((item) => item.id === req.body?.tag) ?? CONFIG.categories[0];
+  const tag = category.id;
+  const subcategory = String(req.body?.subcategory ?? '').trim();
+  if (subcategory && !(category?.subcategories ?? []).some((sub) => sub.id === subcategory)) {
+    res.status(400).json({ error: 'Pick a subcategory that belongs to this category.' });
+    return;
+  }
   if (name.length < 2) {
     res.status(400).json({ error: 'Give your room a name (2–40 characters).' });
     return;
@@ -435,13 +495,14 @@ app.post('/api/rooms', (req, res) => {
     id,
     name,
     tag,
+    subcategory: subcategory || null,
     description,
     hostId: userId,
     createdAt: Date.now(),
     locked: false,
     maxListeners: MAX_LISTENERS,
     members: new Map([
-      [userId, { userId, name: 'You', color: '#C8FF4D', isHost: true, isBot: false, muted: false, hand: false, camera: false }],
+      [userId, { userId, name: 'You', color: '#C8FF4D', isHost: true, isBot: false, muted: false, hand: false, camera: false, tierId: 'normal' }],
     ]),
     sockets: new Set(),
     messages: [],
@@ -450,6 +511,306 @@ app.post('/api/rooms', (req, res) => {
   pushSystem(room, 'You created the room');
   res.status(201).json(roomSnapshot(room));
 });
+
+// ---------------------------------------------------------------------------
+// Auth + admin API
+// ---------------------------------------------------------------------------
+
+function authFromRequest(req) {
+  const header = req.get('authorization') ?? '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const record = authenticate(token);
+  return record ? record.user : null;
+}
+
+function requireAdmin(req) {
+  const user = authFromRequest(req);
+  if (!user || !ROLES.includes(user.role)) return null;
+  return user;
+}
+
+function requireSuper(req) {
+  const user = authFromRequest(req);
+  if (!user || user.role !== 'super') return null;
+  return user;
+}
+
+function sendUnauthorized(res) {
+  res.status(401).json({ error: 'Sign in as an administrator to continue.' });
+}
+
+function sendForbidden(res) {
+  res.status(403).json({ error: 'This action needs super-admin access.' });
+}
+
+function resolveOrgType(orgId) {
+  if (!orgId) return null;
+  for (const type of ['agency', 'seller', 'office']) {
+    if (listOrganizations(type).some((org) => org.id === orgId)) return type;
+  }
+  return null;
+}
+
+app.post('/api/auth/login', (req, res) => {
+  const email = String(req.body?.email ?? '').trim().toLowerCase();
+  const password = String(req.body?.password ?? '');
+  const user = listUsers().find((candidate) => candidate.email === email);
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    res.status(401).json({ error: 'Those credentials do not match.' });
+    return;
+  }
+  const issued = issueToken(user.id);
+  res.json({ token: issued.token, user: issued.user });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const user = authFromRequest(req);
+  if (!user) return sendUnauthorized(res);
+  res.json({ user: publicUser(user) });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const header = req.get('authorization') ?? '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (token) revokeToken(token);
+  res.json({ ok: true });
+});
+
+// The public catalogue drives tabs, categories, the gift shop, tiers and
+// effects on the client.
+app.get('/api/config', (_req, res) => {
+  res.json(configSnapshot());
+});
+
+app.get('/api/admin/overview', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const users = listUsers();
+  res.json({
+    user: publicUser(admin),
+    counts: {
+      users: users.length,
+      superAdmins: users.filter((user) => user.role === 'super').length,
+      agencies: listOrganizations('agency').length,
+      sellers: listOrganizations('seller').length,
+      offices: listOrganizations('office').length,
+      rooms: rooms.size,
+      categories: CONFIG.categories.length,
+      gifts: CONFIG.gifts.length,
+      tiers: CONFIG.tiers.length,
+    },
+  });
+});
+
+app.get('/api/admin/scope', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const org = admin.orgId ? listOrganizations(admin.orgType).find((item) => item.id === admin.orgId) ?? null : null;
+  const members = admin.orgType === 'agency' && admin.orgId
+    ? listUsers().filter((user) => user.orgId === admin.orgId).map(publicUser)
+    : [];
+  res.json({ user: publicUser(admin), org, members });
+});
+
+// ---------------------------------------------------------------------------
+// Admin: accounts and organizations
+// ---------------------------------------------------------------------------
+
+app.get('/api/admin/users', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  res.json(listUsers().map(publicUser));
+});
+
+app.post('/api/admin/users', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const orgId = req.body?.orgId ? String(req.body.orgId) : null;
+  const orgType = req.body?.orgType || resolveOrgType(orgId);
+  const created = createUser({
+    email: req.body?.email,
+    name: req.body?.name,
+    role: req.body?.role ?? 'agency',
+    password: req.body?.password,
+    orgId,
+    orgType,
+  });
+  if (created.error) return res.status(400).json({ error: created.error });
+  res.status(201).json({ user: publicUser(created.user) });
+});
+
+app.patch('/api/admin/users/:id', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const patch = { ...req.body };
+  if (patch.role !== undefined && !ROLES.includes(patch.role)) {
+    return res.status(400).json({ error: 'Unknown role.' });
+  }
+  if (patch.orgId !== undefined && patch.orgId) {
+    const orgType = resolveOrgType(patch.orgId);
+    if (!orgType) return res.status(400).json({ error: 'Organization not found.' });
+    patch.orgType = orgType;
+  }
+  const updated = updateUser(req.params.id, patch);
+  if (updated.error) return res.status(404).json({ error: updated.error });
+  res.json({ user: publicUser(updated.user) });
+});
+
+app.delete('/api/admin/users/:id', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  if (req.params.id === admin.id) {
+    return res.status(400).json({ error: 'You cannot remove your own account.' });
+  }
+  const removed = deleteUser(req.params.id);
+  if (!removed) return res.status(404).json({ error: 'Account not found.' });
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/organizations', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  res.json(
+    ['agency', 'seller', 'office'].map((type) => ({
+      type,
+      items: listOrganizations(type),
+    })),
+  );
+});
+
+app.post('/api/admin/organizations', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const type = String(req.body?.type ?? '');
+  const created = createOrganization(type, req.body);
+  if (created.error) return res.status(400).json({ error: created.error });
+  res.status(201).json(created.org);
+});
+
+app.get('/api/admin/organizations/:type', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  res.json(listOrganizations(req.params.type));
+});
+
+app.get('/api/admin/organizations/:type/:id', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const org = listOrganizations(req.params.type).find((item) => item.id === req.params.id);
+  if (!org) return res.status(404).json({ error: 'Organization not found.' });
+  res.json(org);
+});
+
+app.patch('/api/admin/organizations/:type/:id', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const updated = updateOrganization(req.params.type, req.params.id, req.body);
+  if (updated.error) return res.status(404).json({ error: updated.error });
+  res.json(updated.org);
+});
+
+app.delete('/api/admin/organizations/:type/:id', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  if (!deleteOrganization(req.params.type, req.params.id)) {
+    return res.status(404).json({ error: 'Organization not found.' });
+  }
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// Admin: room members and tiers
+// ---------------------------------------------------------------------------
+
+app.get('/api/admin/members', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  res.json(
+    [...users.entries()].map(([userId, record]) => ({
+      userId,
+      coins: record.coins,
+      giftsReceived: record.giftsReceived,
+      roomsJoined: record.roomsJoined,
+      tierId: record.tierId ?? 'normal',
+    })),
+  );
+});
+
+app.patch('/api/admin/members/:userId', (req, res) => {
+  const admin = requireAdmin(req);
+  if (!admin) return sendUnauthorized(res);
+  const record = users.get(req.params.userId);
+  if (!record) return res.status(404).json({ error: 'Member not found.' });
+  const tierId = String(req.body?.tierId ?? '');
+  if (!CONFIG.tiers.some((tier) => tier.id === tierId)) {
+    return res.status(400).json({ error: 'Pick a tier that exists.' });
+  }
+  record.tierId = tierId;
+  for (const room of rooms.values()) {
+    const member = room.members.get(req.params.userId);
+    if (member) {
+      member.tierId = tierId;
+      broadcast(room, presencePayload(room));
+    }
+  }
+  res.json({ ok: true, tierId });
+});
+
+// ---------------------------------------------------------------------------
+// Admin: configurable catalogue
+// ---------------------------------------------------------------------------
+
+for (const section of CONFIG_SECTIONS) {
+  app.get(`/api/admin/${section}`, (req, res) => {
+    const admin = requireSuper(req);
+    if (!admin) return authFromRequest(req) ? sendForbidden(res) : sendUnauthorized(res);
+    res.json(listConfig(section));
+  });
+
+  app.post(`/api/admin/${section}`, (req, res) => {
+    const admin = requireSuper(req);
+    if (!admin) return authFromRequest(req) ? sendForbidden(res) : sendUnauthorized(res);
+    const result = configValidation(section, req.body);
+    if (result.error) return res.status(400).json({ error: result.error });
+    if (section === 'gifts' && !listConfig('giftCategories').some((item) => item.id === result.item.category)) {
+      return res.status(400).json({ error: 'Pick a gift category that exists.' });
+    }
+    if (section === 'categories') {
+      const ids = result.item.subcategories.map((sub) => sub.id);
+      if (new Set(ids).size !== ids.length) return res.status(400).json({ error: 'Subcategory ids must be unique.' });
+    }
+    addConfigItem(section, result.item);
+    res.status(201).json(result.item);
+  });
+
+  app.put(`/api/admin/${section}/:id`, (req, res) => {
+    const admin = requireSuper(req);
+    if (!admin) return authFromRequest(req) ? sendForbidden(res) : sendUnauthorized(res);
+    const existing = findConfigItem(section, req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Item not found.' });
+    const merged = { ...existing, ...(req.body ?? {}), id: existing.id };
+    const result = normaliseConfigItem(section, merged);
+    if (result.error) return res.status(400).json({ error: result.error });
+    if (section === 'gifts' && !listConfig('giftCategories').some((item) => item.id === result.item.category)) {
+      return res.status(400).json({ error: 'Pick a gift category that exists.' });
+    }
+    if (section === 'categories') {
+      const ids = result.item.subcategories.map((sub) => sub.id);
+      if (new Set(ids).size !== ids.length) return res.status(400).json({ error: 'Subcategory ids must be unique.' });
+    }
+    Object.assign(existing, result.item);
+    res.json(existing);
+  });
+
+  app.delete(`/api/admin/${section}/:id`, (req, res) => {
+    const admin = requireSuper(req);
+    if (!admin) return authFromRequest(req) ? sendForbidden(res) : sendUnauthorized(res);
+    if (!deleteConfigItem(section, req.params.id)) {
+      return res.status(404).json({ error: 'Item not found.' });
+    }
+    res.json({ ok: true });
+  });
+}
 
 // ---------------------------------------------------------------------------
 // WebSocket

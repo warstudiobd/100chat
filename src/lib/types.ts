@@ -13,12 +13,14 @@ export type RoomMember = {
   muted?: boolean;
   hand?: boolean;
   camera?: boolean;
+  tierId?: string;
 };
 
 export type Room = {
   id: string;
   name: string;
   tag: string;
+  subcategory?: string | null;
   description: string;
   hostId: string;
   hostName: string;
@@ -71,7 +73,7 @@ export type Toast = {
 };
 
 export type ServerMessage =
-  | { type: 'joined'; room: Room; peers: Peer[]; localPeerId: string; messages: ChatMessage[]; coins: number; role: 'host' | 'member' }
+  | { type: 'joined'; room: Room; peers: Peer[]; localPeerId: string; messages: ChatMessage[]; coins: number; tierId?: string; role: 'host' | 'member' }
   | { type: 'presence'; roomId: string; hostId: string; locked: boolean; members: RoomMember[] }
   | { type: 'peer-joined'; peer: Peer }
   | { type: 'peer-left'; peerId: string }

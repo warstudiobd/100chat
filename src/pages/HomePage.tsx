@@ -97,21 +97,33 @@ function RoomSkeleton() {
 }
 
 export function HomePage({ onCreate }: HomePageProps) {
-  const { rooms, roomsLoading, room } = useHuddle();
-  const [tag, setTag] = useState('all');
+  const { rooms, roomsLoading, room, config } = useHuddle();
+  const [tab, setTab] = useState('all');
+  const [subcategory, setSubcategory] = useState('');
   const [query, setQuery] = useState('');
+
+  const categories = config?.categories ?? [];
+  const tabs = config?.tabs ?? [];
+  const activeCategory = tab === 'all' ? null : categories.find((category) => category.id === tab) ?? null;
+  const subcategories = activeCategory?.subcategories ?? [];
 
   const totalListeners = rooms.reduce((sum, item) => sum + (item.listenerCount ?? item.members.length), 0);
   const featured = rooms.find((item) => item.id === 'room-lofi') ?? rooms[0];
 
   const filtered = rooms
-    .filter((item) => tag === 'all' || item.tag === tag)
+    .filter((item) => tab === 'all' || item.tag === tab)
+    .filter((item) => !subcategory || item.subcategory === subcategory)
     .filter((item) => {
       if (!query.trim()) return true;
       const haystack = `${item.name} ${item.description} ${tagLabel(item.tag)}`.toLowerCase();
       return haystack.includes(query.trim().toLowerCase());
     })
-    .sort((a, b) => (b.listenerCount ?? b.members.length) - (a.listenerCount ?? a.members.length));
+    .sort((a, b) => (b.listenerCount ?? b.members.length) - (a.listenerCount ?? b.members.length));
+
+  const chooseTab = (next: string) => {
+    setTab(next);
+    setSubcategory('');
+  };
 
   return (
     <div className="home-page">
@@ -126,7 +138,7 @@ export function HomePage({ onCreate }: HomePageProps) {
             <span className="hero-line hero-line--accent">Start the room.</span>
           </h1>
           <p className="hero-sub">
-            Huddle is a live voice room for friends, communities, and strangers with good intentions.
+            lol is a live voice room for friends, communities, and strangers with good intentions.
             Jump into a themed room or start one of your own — no feeds, no algorithms.
           </p>
           <div className="hero-actions">
@@ -174,20 +186,57 @@ export function HomePage({ onCreate }: HomePageProps) {
           </label>
         </div>
         <div className="tag-row">
-          <button type="button" className={`chip ${tag === 'all' ? 'chip--active' : ''}`} onClick={() => setTag('all')}>
+          <button
+            type="button"
+            className={`chip ${tab === 'all' ? 'chip--active' : ''}`}
+            onClick={() => chooseTab('all')}
+          >
             All rooms
           </button>
-          {TAGS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`chip ${tag === item.id ? 'chip--active' : ''}`}
-              onClick={() => setTag(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
+          {tabs.length
+            ? tabs.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`chip ${tab === item.id ? 'chip--active' : ''}`}
+                  onClick={() => chooseTab(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))
+            : TAGS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`chip ${tab === item.id ? 'chip--active' : ''}`}
+                  onClick={() => chooseTab(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
         </div>
+        {subcategories.length > 0 && (
+          <div className="subcategory-row">
+            <span className="subcategory-label">{activeCategory?.name}</span>
+            <button
+              type="button"
+              className={`chip chip--small ${subcategory === '' ? 'chip--active' : ''}`}
+              onClick={() => setSubcategory('')}
+            >
+              All
+            </button>
+            {subcategories.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                className={`chip chip--small ${subcategory === sub.id ? 'chip--active' : ''}`}
+                onClick={() => setSubcategory(sub.id)}
+              >
+                {sub.name}
+              </button>
+            ))}
+          </div>
+        )}
 
         {roomsLoading ? (
           <div className="room-grid room-grid--skeleton">
@@ -244,10 +293,10 @@ export function HomePage({ onCreate }: HomePageProps) {
       <footer className="site-footer">
         <div className="footer-brand">
           <span className="footer-mark" />
-          <span>huddle</span>
+          <span>lol</span>
         </div>
         <p>Voice rooms for real conversation. Built on the open web.</p>
-        <p className="footer-meta">{new Date().getFullYear()} · Huddle</p>
+        <p className="footer-meta">{new Date().getFullYear()} · lol</p>
       </footer>
     </div>
   );
