@@ -185,8 +185,12 @@ async function main() {
   assert.match(cError.message, /locked/i);
   c.close();
 
-  // Leave / presence cleanup
-  b.send({ type: 'leave' });
+  // Host moderation: kicking a member notifies them and drops them from the room.
+  a.send({ type: 'host-action', action: 'kick', userId: USER_B });
+  const kicked = await b.waitFor((m) => m.type === 'kicked');
+  assert.match(kicked.message, /removed/i);
+  await sleep(200);
+  assert.equal(b.ws.readyState, WebSocket.CLOSED, 'kicked socket should close');
   const peerLeft = await a.waitFor((m) => m.type === 'peer-left');
   assert.equal(peerLeft.peerId, b.peerId);
   const presenceAfter = await a.waitFor((m) => m.type === 'presence' && m.members.length === 1);

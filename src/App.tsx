@@ -193,6 +193,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshRooms]);
 
+  const teardownRoom = useCallback(() => {
+    engineRef.current?.destroy();
+    engineRef.current = null;
+    localStreamRef.current?.getTracks().forEach((track) => track.stop());
+    localStreamRef.current = null;
+    pendingStreamRef.current = null;
+    setRoom(null);
+    currentRoomRef.current = null;
+    setPeers([]);
+    setMessages([]);
+    joinedRef.current = false;
+    setMicMuted(true);
+    setPttActive(false);
+    micMutedRef.current = true;
+    setHandRaised(false);
+    setDeafened(false);
+    setCameraOn(false);
+  }, []);
+
   const handleServerMessage = useCallback(
     (message: ServerMessage) => {
       switch (message.type) {
@@ -311,9 +330,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         case 'error':
           pushToast(message.message, 'error');
           break;
+        case 'kicked':
+          // The host removed us; stop reconnecting so the socket does not
+          // immediately rejoin and bounce again.
+          socketRef.current?.close();
+          teardownRoom();
+          navigate('/');
+          pushToast(message.message, 'error');
+          void refreshRooms();
+          break;
       }
     },
-    [pushToast],
+    [pushToast, teardownRoom, refreshRooms],
   );
 
   useEffect(() => {
@@ -389,25 +417,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const leaveRoom = useCallback(() => {
     if (joinedRef.current) socketRef.current?.send({ type: 'leave' });
-    engineRef.current?.destroy();
-    engineRef.current = null;
-    localStreamRef.current?.getTracks().forEach((track) => track.stop());
-    localStreamRef.current = null;
-    pendingStreamRef.current = null;
-    setRoom(null);
-    currentRoomRef.current = null;
-    setPeers([]);
-    setMessages([]);
-    joinedRef.current = false;
-    setMicMuted(true);
-    setPttActive(false);
-    micMutedRef.current = true;
-    setHandRaised(false);
-    setDeafened(false);
-    setCameraOn(false);
+    teardownRoom();
     navigate('/');
     void refreshRooms();
-  }, [refreshRooms]);
+  }, [teardownRoom, refreshRooms]);
 
   const toggleMic = useCallback(() => {
     const engine = engineRef.current;

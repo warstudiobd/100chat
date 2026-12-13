@@ -1603,6 +1603,11 @@
     display: none;
   }
 
+  .control-bar {
+    gap: 2px;
+    padding: 5px;
+  }
+
   .control-divider {
     display: none;
   }
@@ -1644,4 +1649,11 @@
 
 .room-grid--skeleton {
   pointer-events: none;
+}
+
+@media (max-width: 400px) {
+  .control-button {
+    width: 36px;
+    height: 36px;
+  }
 }

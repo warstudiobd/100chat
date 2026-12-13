@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 export function navigate(path: string) {
   if (window.location.pathname === path) return;
   window.history.pushState({}, '', path);
-  window.dispatchEvent(new PopStateEvent('popstate'));
+  // Use the window's own constructors: a bare `new Event(...)` from Node's
+  // global scope is not accepted by every environment's dispatchEvent.
+  const EventCtor = typeof PopStateEvent === 'function' ? PopStateEvent : window.Event;
+  window.dispatchEvent(new EventCtor('popstate'));
 }
 
 export function usePathname() {

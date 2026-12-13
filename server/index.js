@@ -374,8 +374,11 @@ function handleHostAction(ws, action, targetUserId) {
     broadcast(room, presencePayload(room));
   } else if (action === 'kick' && targetUserId && targetUserId !== ws.userId) {
     const targetSocket = socketByUser.get(targetUserId);
-    if (targetSocket) removeMember(targetSocket, room);
-    else dropMember(room, targetUserId);
+    if (targetSocket) {
+      send(targetSocket, { type: 'kicked', message: 'The host removed you from this room.' });
+      removeMember(targetSocket, room);
+      targetSocket.close();
+    } else dropMember(room, targetUserId);
   }
 }
 

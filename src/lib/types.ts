@@ -80,7 +80,8 @@ export type ServerMessage =
   | { type: 'gift'; gift: ChatMessage }
   | { type: 'coins'; balances: Record<string, number> }
   | { type: 'reaction'; emoji: string; userId: string; name: string; ts: number }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string }
+  | { type: 'kicked'; message: string };
 
 export type ClientMessage =
   | { type: 'join'; roomId: string; profile: { userId: string; name: string; color: string } }
