@@ -1,0 +1,29 @@
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/space-grotesk/index.css';
+
+:root {
+  color-scheme: dark;
+  --bg: #07070B;
+  --bg-soft: #0B0B11;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-strong: rgba(255, 255, 255, 0.065);
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --text: #F4F4F8;
+  --muted: #9B9BAE;
+  --muted-2: #6E6E85;
+  --accent: #C8FF4D;
+  --accent-soft: rgba(200, 255, 77, 0.12);
+  --violet: #8B6CFF;
+  --cyan: #5EE7FF;
+  --live: #FF4D6D;
+  --amber: #FFB86B;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+  --shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
