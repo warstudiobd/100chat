@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ConfigSection {
+  GIFT_CATEGORY
+  STORE_CATEGORY
+}
+
+enum AnimationType {
+  AUTO
+  SVGA
+  LOTTIE
+  GIF
+  VIDEO
+  IMAGE
+}
+
+enum StoreItemType {
+  AVATAR_FRAME
+  ENTRY_VEHICLE
+  MIC_WAVE
+  CHAT_BUBBLE
+  ROOM_THEME
+  NAME_TAG
+  BADGE
+  VIP
+  SVIP
+}
+
+model DynamicConfig {
+  id         String        @id @default(uuid()) @db.Uuid
+  section    ConfigSection
+  title      String
+  sortOrder  Int           @default(0)
+  isActive   Boolean       @default(true)
+  gifts      Gift[]
+  storeItems StoreItem[]
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([section, isActive, sortOrder])
+}
+
+model Gift {
+  id            String         @id @default(uuid()) @db.Uuid
+  slug          String         @unique
+  categoryId    String         @db.Uuid
+  category      DynamicConfig  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name          String
+  icon          String         @default("🎁")
+  coinCost      Int
+  diamondValue  Int
+  animationUrl  String?
+  animationType AnimationType  @default(AUTO)
+  isActive      Boolean        @default(true)
+  sortOrder     Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([categoryId, isActive, sortOrder])
+}
+
+model StoreItem {
+  id            String         @id @default(uuid()) @db.Uuid
+  slug          String         @unique
+  categoryId    String         @db.Uuid
+  category      DynamicConfig  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name          String
+  itemType      StoreItemType
+  tierLevel     Int            @default(0)
+  priceCoins    Int
+  durationDays  Int            @default(30)
+  previewUrl    String?
+  animationUrl  String?
+  animationType AnimationType  @default(AUTO)
+  colorEffect   String?
+  styleJson     Json?
+  isActive      Boolean        @default(true)
+  sortOrder     Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([categoryId, itemType, isActive, sortOrder])
+}
