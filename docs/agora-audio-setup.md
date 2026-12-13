@@ -2,7 +2,7 @@
 
 ## Current status
 
-The project App ID is available in the launch defaults, and the user confirmed rotating the certificate that was exposed in chat. **Live Agora audio is not implemented yet**: the room mic control is still a demo toggle, there is no Agora token API, and the app does not yet sign users in with Supabase. Keep the replacement certificate private; do not put it in source code, a `VITE_*` variable, or chat.
+The project App ID is available in the launch defaults, and the user confirmed rotating the certificate that was exposed in chat. A protected `POST /api/v1/agora/token` handler now verifies a Supabase session and active room membership before issuing a 15-minute RTC token; the browser-side Agora helper is in `src/lib/agora-audio.js`. **Live audio is not wired into the room UI yet**: the prototype has no Supabase sign-in/real room membership flow, and its mic control remains a demo toggle. Keep the rotated certificate private; do not put it in source code, a `VITE_*` variable, or chat.
 
 ## 1. Configure the Agora project
 
@@ -32,9 +32,9 @@ VITE_AGORA_APP_ID=your-agora-app-id
 
 ## 3. Add the authenticated token API
 
-Create `POST /api/v1/agora/token` on the trusted API. Expected behavior:
+The project now has `POST /api/v1/agora/token` implemented both as a Vercel function and on the local Express API. It:
 
-1. Require `Authorization: Bearer <Supabase access token>`.
+1. Requires `Authorization: Bearer <Supabase access token>`.
 2. Verify the session with Supabase Auth; do not trust a user ID sent in JSON.
 3. Validate the requested room ID, then check that the authenticated user is an active member of that room (`room_members.left_at IS NULL`). Reject non-members.
 4. Choose Agora role from server-side membership/seat permissions. Listeners should not receive publish permission until promoted to speaker/host.

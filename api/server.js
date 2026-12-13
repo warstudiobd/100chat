@@ -4,11 +4,12 @@ import multer from 'multer';
 import jwt from 'jsonwebtoken';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { handleAgoraToken } from '../server/agora-token-handler.js';
 import { fileURLToPath } from 'node:url';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const uploadDir = path.join(root, 'public', 'uploads', 'animations');
+const uploadDir = process.env.VERCEL ? path.join('/tmp', 'lol-uploads', 'animations') : path.join(root, 'public', 'uploads', 'animations');
 await mkdir(uploadDir, { recursive: true });
 const app = express();
 app.disable('x-powered-by');
@@ -47,7 +48,9 @@ function requireStaff(req, res, next) {
   }
 }
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'lol-animation-upload' }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'lol-api' }));
+app.post('/api/v1/agora/token', (req, res) => handleAgoraToken(req, res));
+app.options('/api/v1/agora/token', (req, res) => handleAgoraToken(req, res));
 app.post('/api/admin/upload-animation', requireStaff, (req, res) => {
   upload.single('file')(req, res, async error => {
     if (error) return res.status(error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({ error: error.message });
@@ -73,4 +76,7 @@ app.use((error, _req, res, _next) => {
   res.status(error.status || 500).json({ error: error.message || 'Upload service error.' });
 });
 const port = Number(process.env.API_PORT || 3001);
-app.listen(port, '0.0.0.0', () => console.log(`Lol animation API listening on 0.0.0.0:${port}`));
+if (process.env.VERCEL !== '1' && path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
+  app.listen(port, '0.0.0.0', () => console.log(`Lol API listening on 0.0.0.0:${port}`));
+}
+export default app;
