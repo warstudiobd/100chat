@@ -23,6 +23,7 @@ export function RoomPage() {
     messages,
     role,
     micMuted,
+    pttActive,
     deafened,
     cameraOn,
     handRaised,
@@ -32,6 +33,7 @@ export function RoomPage() {
     engine,
     coins,
     toggleMic,
+    pushToTalk,
     toggleDeafen,
     toggleCamera,
     toggleHand,
@@ -138,10 +140,13 @@ export function RoomPage() {
 
       <ControlBar
         micMuted={micMuted}
+        pttActive={pttActive}
         deafened={deafened}
         cameraOn={cameraOn}
         handRaised={handRaised}
         onToggleMic={toggleMic}
+        onPttDown={() => pushToTalk(true)}
+        onPttUp={() => pushToTalk(false)}
         onToggleDeafen={toggleDeafen}
         onToggleCamera={toggleCamera}
         onToggleHand={toggleHand}

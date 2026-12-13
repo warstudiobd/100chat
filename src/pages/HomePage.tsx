@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUpRight, Plus, Search } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Plus, Radio, Search } from 'lucide-react';
 import { Avatar, LiveBadge } from '../components/ui';
 import { RoomCard } from '../components/RoomCard';
 import { TAGS, tagColor, tagLabel, tagMeta } from '../lib/tags';
@@ -226,6 +226,7 @@ export function HomePage({ onCreate }: HomePageProps) {
             { icon: Search, title: 'Find your room', copy: 'Browse live rooms by mood — music, games, study, language, or just good company.' },
             { icon: Plus, title: 'Set the tone', copy: 'Join with your mic, camera, or neither. You are always in control of what you share.' },
             { icon: ArrowDown, title: 'Talk it out', copy: 'Real-time audio, room chat, reactions, and virtual gifts. The room fades away when the conversation does.' },
+            { icon: Radio, title: 'Push to talk', copy: 'Hold the PTT button — or keep Space held — to speak without staying live. Let go and the room goes quiet again.' },
           ].map((step, index) => {
             const Icon = step.icon;
             return (

@@ -117,6 +117,31 @@ async function main() {
   const presenceB = await b.waitFor((m) => m.type === 'presence');
   assert.equal(presenceB.members.length, 2);
 
+  // Presence flags (mute / hand / camera) stay in sync for everyone.
+  a.send({ type: 'mute', muted: true });
+  const mutedPresence = await a.waitFor(
+    (m) => m.type === 'presence' && m.members.some((member) => member.userId === USER_A && member.muted === true),
+  );
+  assert.equal(mutedPresence.members.find((member) => member.userId === USER_A).muted, true);
+  a.send({ type: 'mute', muted: false });
+  await a.waitFor(
+    (m) => m.type === 'presence' && m.members.some((member) => member.userId === USER_A && member.muted === false),
+  );
+
+  a.send({ type: 'hand', raised: true });
+  const raisedHand = await a.waitFor(
+    (m) => m.type === 'presence' && m.members.some((member) => member.userId === USER_A && member.hand === true),
+  );
+  assert.equal(raisedHand.members.find((member) => member.userId === USER_A).hand, true);
+  a.send({ type: 'hand', raised: false });
+
+  a.send({ type: 'camera', on: true });
+  const cameraOn = await a.waitFor(
+    (m) => m.type === 'presence' && m.members.some((member) => member.userId === USER_A && member.camera === true),
+  );
+  assert.equal(cameraOn.members.find((member) => member.userId === USER_A).camera, true);
+  a.send({ type: 'camera', on: false });
+
   // Chat delivery
   a.send({ type: 'chat', text: 'hello from the smoke test' });
   const chatB = await b.waitFor((m) => m.type === 'chat');
@@ -143,6 +168,14 @@ async function main() {
   a.send({ type: 'host-action', action: 'lock' });
   const locked = await b.waitFor((m) => m.type === 'presence' && m.locked === true);
   assert.equal(locked.locked, true);
+
+  // Host moderation: mute-all reaches every non-host member.
+  a.send({ type: 'host-action', action: 'mute-all' });
+  const mutedAll = await b.waitFor(
+    (m) => m.type === 'presence' && m.members.some((member) => member.userId === USER_B && member.muted === true),
+  );
+  assert.equal(mutedAll.members.find((member) => member.userId === USER_A).muted, false);
+  b.send({ type: 'mute', muted: false });
 
   const c = createClient('C');
   await c.open();

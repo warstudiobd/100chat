@@ -83,6 +83,7 @@ type HuddleContextValue = {
   coins: number;
   role: 'host' | 'member' | null;
   micMuted: boolean;
+  pttActive: boolean;
   deafened: boolean;
   cameraOn: boolean;
   handRaised: boolean;
@@ -93,6 +94,7 @@ type HuddleContextValue = {
   joinRoom: (roomId: string, options?: JoinOptions) => Promise<void>;
   leaveRoom: () => void;
   toggleMic: () => void;
+  pushToTalk: (down: boolean) => void;
   toggleDeafen: () => void;
   toggleCamera: () => void;
   toggleHand: () => void;
@@ -128,6 +130,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [coins, setCoins] = useState(120);
   const [role, setRole] = useState<'host' | 'member' | null>(null);
   const [micMuted, setMicMuted] = useState(true);
+  const [pttActive, setPttActive] = useState(false);
   const [deafened, setDeafened] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
@@ -397,6 +400,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setMessages([]);
     joinedRef.current = false;
     setMicMuted(true);
+    setPttActive(false);
     micMutedRef.current = true;
     setHandRaised(false);
     setDeafened(false);
@@ -428,6 +432,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setMicMuted(next);
     socketRef.current?.send({ type: 'mute', muted: next });
   }, [pushToast]);
+
+  const pushToTalk = useCallback(
+    (down: boolean) => {
+      const engine = engineRef.current;
+      if (!engine) {
+        setPttActive(false);
+        return;
+      }
+      setPttActive(down);
+      if (down) {
+        if (engine.getLocalStream()) {
+          engine.setTransmitting(true);
+          return;
+        }
+        void engine.ensureMic().then((stream) => {
+          if (engineRef.current !== engine) return;
+          if (!stream) {
+            setPttActive(false);
+            pushToast('Microphone unavailable.', 'error');
+            return;
+          }
+          localStreamRef.current = stream;
+          engine.setTransmitting(true);
+        });
+        return;
+      }
+      engine.setTransmitting(!micMutedRef.current);
+    },
+    [pushToast],
+  );
+
+  useEffect(() => {
+    if (!room) return;
+    const isTypingTarget = (target: EventTarget | null) => {
+      const element = target as HTMLElement | null;
+      if (!element) return false;
+      const tag = element.tagName;
+      return element.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON';
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat || isTypingTarget(event.target)) return;
+      event.preventDefault();
+      pushToTalk(true);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code !== 'Space') return;
+      pushToTalk(false);
+    };
+    const onBlur = () => pushToTalk(false);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [room, pushToTalk]);
 
   const toggleDeafen = useCallback(() => {
     const next = !deafened;
@@ -519,6 +581,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     coins,
     role,
     micMuted,
+    pttActive,
     deafened,
     cameraOn,
     handRaised,
@@ -529,6 +592,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     joinRoom,
     leaveRoom,
     toggleMic,
+    pushToTalk,
     toggleDeafen,
     toggleCamera,
     toggleHand,

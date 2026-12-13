@@ -1,14 +1,17 @@
-import { Gift, Hand, Headphones, Mic, MicOff, Smile, Video, VideoOff } from 'lucide-react';
+import { Gift, Hand, Headphones, Mic, MicOff, Radio, Smile, Video, VideoOff } from 'lucide-react';
 import { useState } from 'react';
 
 const REACTIONS = ['👏', '👍', '❤️', '😂', '🎉', '🙌'];
 
 type ControlBarProps = {
   micMuted: boolean;
+  pttActive: boolean;
   deafened: boolean;
   cameraOn: boolean;
   handRaised: boolean;
   onToggleMic: () => void;
+  onPttDown: () => void;
+  onPttUp: () => void;
   onToggleDeafen: () => void;
   onToggleCamera: () => void;
   onToggleHand: () => void;
@@ -18,10 +21,13 @@ type ControlBarProps = {
 
 export function ControlBar({
   micMuted,
+  pttActive,
   deafened,
   cameraOn,
   handRaised,
   onToggleMic,
+  onPttDown,
+  onPttUp,
   onToggleDeafen,
   onToggleCamera,
   onToggleHand,
@@ -71,6 +77,38 @@ export function ControlBar({
       >
         <Hand size={18} />
         <span className="control-label">{handRaised ? 'Hand up' : 'Hand'}</span>
+      </button>
+      <button
+        type="button"
+        data-ptt
+        className={`control-button ${pttActive ? 'is-ptt-active' : ''}`}
+        aria-label="Push to talk"
+        title="Hold to talk (or hold Space)"
+        onPointerDown={(event) => {
+          event.preventDefault();
+          try {
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+          } catch {
+            // Pointer capture is a nicety; releases are still handled below.
+          }
+          onPttDown();
+        }}
+        onPointerUp={onPttUp}
+        onPointerCancel={onPttUp}
+        onLostPointerCapture={onPttUp}
+        onKeyDown={(event) => {
+          if (event.key === ' ' || event.key === 'Enter') {
+            event.preventDefault();
+            onPttDown();
+          }
+        }}
+        onKeyUp={(event) => {
+          if (event.key === ' ' || event.key === 'Enter') onPttUp();
+        }}
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        <Radio size={18} />
+        <span className="control-label">{pttActive ? 'Talking' : 'PTT'}</span>
       </button>
       <span className="control-divider" />
       <button

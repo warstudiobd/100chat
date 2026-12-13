@@ -128,6 +128,12 @@ export class VoiceEngine {
     if (track) track.enabled = !muted;
   }
 
+  /** Push-to-talk: gates the live track without changing the mute preference. */
+  setTransmitting(transmitting: boolean) {
+    const track = this.localStream?.getAudioTracks()[0];
+    if (track) track.enabled = transmitting;
+  }
+
   setDeafened(deafened: boolean) {
     this.deafened = deafened;
     for (const peer of this.peers.values()) {

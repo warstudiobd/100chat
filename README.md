@@ -6,8 +6,8 @@ Live group voice rooms in the browser — a web take on tag-discovered voice par
 
 - **Discovery** — browse rooms by category tag (just-chat, music, gaming, study, language, comedy), with search, live listener counts and featured rooms.
 - **Rooms** — create a room with a name, tag and description; join with one click. Rooms hold up to 12 listeners.
-- **Voice** — full-mesh WebRTC audio (getUserMedia + WebSocket signaling), mic/camera controls, mute, deafen, per-peer volume and mute, camera device selection.
-- **Chat** — in-room text chat, push-to-talk, emote reactions that float over the stage, and a floating gift tray.
+- **Voice** — full-mesh WebRTC audio (getUserMedia + WebSocket signaling), mic/camera controls, mute, deafen, per-peer volume and mute, camera device selection, and push-to-talk (hold the PTT button or Space; releasing restores your mute preference).
+- **Chat** — in-room text chat, emote reactions that float over the stage, and a floating gift tray.
 - **Gifts** — simulated cosmetic gifts (rose, confetti, diamond, crown) with a coin economy; gifts are cosmetic only, no real money.
 - **Host controls** — lock/unlock the room, mute or remove a participant, hand-raising, host failover when the host leaves.
 - **Profiles** — edit your display name and colour; presence snapshots for everyone in the room.
