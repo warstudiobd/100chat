@@ -1,16 +1,17 @@
 # OpenMontage Pocket Studio
 
-A small, offline-first Android companion inspired by [OpenMontage](https://github.com/OpenMontageInc/OpenMontage). It helps you turn a video idea into a structured creative brief that you can copy or share into an OpenMontage agent workflow.
+A small, offline-first Android companion inspired by [OpenMontage](https://github.com/OpenMontageInc/OpenMontage). It prepares structured production requests for five workflows: text-to-video, image-to-video, video-to-video, image swap, and video swap.
 
 ## What it does
 
-- Builds a production brief from your idea, format, duration, mood, scene count, and sound direction.
+- Builds workflow-specific prompts with direction, format, duration, mood, scene count, and sound settings.
+- Lets you attach starting images, source video, and replacement-reference images using Android's file picker.
+- Shares the request and selected media together via Android's native share sheet when the receiving app supports attachments.
 - Includes four starter recipes for documentary, product, animation, and social-video concepts.
-- Saves drafts locally on the device using WebView storage; nothing is uploaded.
-- Copies or shares a completed brief using Android's native share sheet.
+- Saves drafts locally on the device using WebView storage; media and drafts are not uploaded.
 - Works offline after installation.
 
-**Pocket Studio prepares briefs; it does not generate or render videos itself.** Run the OpenMontage repository in its supported desktop/agent environment to produce a video.
+**Pocket Studio is a prompt-and-media handoff app; it does not run AI generation or render videos itself.** Actual generation requires an OpenMontage tool/provider workflow that supports the selected operation and inputs. Image/video swap availability depends on the configured provider; the prompt cannot add a capability a provider does not have.
 
 ## Build an installable APK
 
@@ -37,7 +38,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Project layout
 
 - `app/src/main/assets/index.html` — offline-first brief builder.
-- `app/src/main/java/com/openmontage/pocket/MainActivity.java` — minimal Android WebView shell and native share/copy bridge.
+- `app/src/main/java/com/openmontage/pocket/MainActivity.java` — Android WebView shell, media picker, and native share/copy bridge.
 - `.github/workflows/android-apk.yml` — APK build and artifact upload.
 
 ## Upstream project & license
