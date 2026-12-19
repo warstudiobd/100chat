@@ -36,11 +36,17 @@ api_process = subprocess.Popen(
 )
 ```
 
-The existing tunnel must still be running on port 8001. Confirm `BASE_URL + '/healthz'` returns `"ok": true` before proceeding.
+The existing tunnel must still be running on port 8001. Before restarting the API, set the Vercel frontend origin for browser CORS, then confirm `BASE_URL + '/healthz'` returns `"ok": true`:
 
-## Queue one private upload
+```python
+os.environ['CORS_ORIGINS'] = 'https://openmontage-pocket-studio.vercel.app'
+```
 
-The API stores each submitted video under `CINEAI_DATA_DIR` and queues it for a timezone-aware time. The default privacy is `private`. From Colab, upload an MP4 and choose a future ISO timestamp **with an offset**, then submit it:
+## Queue from the Studio Publishing screen
+
+After the updated Studio frontend is deployed, open **Backend Settings** and enable Live mode. Set the YouTube schedule URL to `BASE_URL + '/api/v1/youtube/schedules'`. The gateway key is the Colab environment value `CINEAI_ACCESS_TOKEN`; if you must retrieve it, display/copy it only in your own Colab session and never share it. Save it in the Studio on your private device. In the Publishing screen, select YouTube only, choose the finished MP4, date, and time, then **Add to queue**. The browser sends the file immediately; status refresh polls the backend. Browser access requires the `CORS_ORIGINS` setting above.
+
+The API stores each submitted video under `CINEAI_DATA_DIR` and queues it for a timezone-aware time. The default privacy is `private`. Alternatively, from Colab, upload an MP4 and choose a future ISO timestamp **with an offset**, then submit it:
 
 ```python
 from google.colab import files
