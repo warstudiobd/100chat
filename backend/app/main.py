@@ -14,6 +14,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 
 from app.youtube_oauth import router as youtube_oauth_router
+from app.youtube_upload import router as youtube_upload_router
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
@@ -50,6 +51,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(youtube_oauth_router)
+app.include_router(youtube_upload_router)
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 app.add_middleware(
     CORSMiddleware,

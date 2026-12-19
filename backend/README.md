@@ -55,9 +55,9 @@ The backend now supports the server-side Google OAuth authorization-code flow. I
 
    Disconnect by sending an authenticated `DELETE` to `/api/v1/oauth/youtube/connection`. A successful connection only proves OAuth credentials were saved; actual upload, Facebook/Instagram authorization, daily scheduling, and publishing still require their worker integrations and end-to-end tests.
 
-## Free temporary Docker test
+## Temporary Colab test
 
-The Hugging Face Spaces upload package can be generated from the current backend with `python backend/package_hf_space.py`. Setup steps and free-tier limitations are documented in [`FREE_TEST_DEPLOYMENT.md`](FREE_TEST_DEPLOYMENT.md). This is only for testing OAuth. Its local SQLite data is ephemeral and it does not enable scheduled publishing.
+Create the upload bundle with `python backend/package_colab_test.py`; this produces `cineai-colab-test.zip` at the repository root. The guide in [`FREE_TEST_DEPLOYMENT.md`](FREE_TEST_DEPLOYMENT.md) covers Colab + Quick Tunnel, a private-by-default YouTube upload test, and the temporary-storage limits. This is not production hosting and does not enable scheduled publishing.
 
 ## Run on a GPU VPS / private server
 

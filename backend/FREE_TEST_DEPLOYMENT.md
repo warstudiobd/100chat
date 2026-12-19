@@ -1,53 +1,66 @@
-# Free Docker-host test on Hugging Face Spaces
+# Temporary Colab + Quick Tunnel test
 
-Render asks for a payment card, so this guide switches the temporary test to a Docker Space on Hugging Face. Free CPU availability and account checks can vary. This is not a production publisher: the Space may sleep/restart, and its local filesystem is ephemeral. The generated package is `cineai-hf-space.zip` at the repository root; run `python backend/package_hf_space.py` to rebuild it from the current backend source.
+Hugging Face returned HTTP 402 for Docker Spaces, including public Spaces: this account needs Pro to run the Docker app. Do not retry Space creation or pay for Pro for this test. The no-card option is to run this FastAPI service in Colab behind a Cloudflare Quick Tunnel, as used for the earlier worker test.
 
-## Create and upload the temporary Space
+This is **temporary only**. Colab can disconnect, its filesystem is ephemeral, and the Quick Tunnel hostname can change. If it changes, update `PUBLIC_BASE_URL` and Google's Authorized redirect URI and reauthorize. This setup does not provide a durable queue or daily scheduler.
 
-1. Download `cineai-hf-space.zip` from the workspace to your device, then upload it into a Colab session with `from google.colab import files; files.upload()`.
-2. This free-plan path creates a **public** Docker Space named `cineai-youtube-oauth-test`; the backend source code in the ZIP will be visible to anyone. The ZIP contains no access tokens, OAuth client secrets, or gateway keys. Keep all such secrets only in Space Settings. In Hugging Face account settings, create a **write** access token and keep it private. In Colab, install the upload library and run the script below; `getpass` hides the token as you type.
+## Update the running Colab service
 
-   ```python
-   !pip -q install huggingface_hub
-   import getpass, zipfile
-   from pathlib import Path
-   from huggingface_hub import HfApi
+The previous ZIP contains the OAuth callback but not the new upload endpoint. Download `cineai-colab-test.zip` from the repository's current branch and upload it into the same Colab runtime. Keep the current runtime alive so its encrypted OAuth database in `/content/cineai-data` and in-memory keys remain available.
 
-   archive = Path('/content/cineai-hf-space.zip')  # adjust if your uploaded filename differs
-   destination = Path('/content/cineai-hf-space')
-   with zipfile.ZipFile(archive) as zf:
-       zf.extractall(destination)
+Run this cell, selecting the updated ZIP when prompted. It updates the source files but does not remove `/content/cineai-data`:
 
-   token = getpass.getpass('Hugging Face write token (hidden): ')
-   api = HfApi(token=token)
-   username = api.whoami()['name']
-   repo_id = f'{username}/cineai-youtube-oauth-test'
-   api.create_repo(repo_id=repo_id, repo_type='space', space_sdk='docker', private=False, exist_ok=True)
-   api.upload_folder(repo_id=repo_id, repo_type='space', folder_path=str(destination))
-   print('Space:', f'https://huggingface.co/spaces/{repo_id}')
-   ```
+```python
+from google.colab import files
+from pathlib import Path
+import zipfile
 
-3. Wait for the Space to build. Its service URL is usually `https://USERNAME-cineai-youtube-oauth-test.hf.space` (copy the actual URL shown by Hugging Face if it differs). Check `/healthz`; it should return `"ok": true`. This reports only that the API process is alive, not that a video worker is connected.
-4. In **Space Settings → Variables and secrets**, add these values. Do not put them in uploaded files or share them in chat:
-   - `PUBLIC_BASE_URL`: the exact Space service origin, with no trailing slash or path, such as `https://USERNAME-cineai-youtube-oauth-test.hf.space`
-   - `CINEAI_ACCESS_TOKEN`: generate locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`
-   - `TOKEN_ENCRYPTION_KEY`: generate locally with `python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`
-   - `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET`: add after creating the Google OAuth Web application client.
-
-   The package sets `CINEAI_DATA_DIR=/tmp/cineai-data`. The data is temporary; restarting/rebuilding can erase the OAuth state and saved refresh token.
-
-## Google OAuth redirect
-
-Once the Space has its final service URL, use this exact URI in Google Cloud → OAuth client → **Authorized redirect URIs**:
-
-```text
-https://USERNAME-cineai-youtube-oauth-test.hf.space/api/v1/oauth/youtube/callback
+uploaded = files.upload()
+archive = next(name for name in uploaded if name.endswith('.zip'))
+api_process.terminate()
+api_process.wait(timeout=10)
+with zipfile.ZipFile(archive) as z:
+    z.extractall('/content/cineai-hf-space')
 ```
 
-Replace the hostname with the actual URL shown by Hugging Face. Leave JavaScript origins blank. Then put the client ID and client secret into the Space's Variables and secrets and restart/rebuild the Space. Never paste the client secret here.
+Then reinstall into the existing isolated environment and restart the API with the same runtime environment variables (which still hold your URL, client credentials, and encryption key):
 
-To start consent, send `POST https://YOUR-SPACE-URL/api/v1/oauth/youtube/start` with the header `X-CineAI-Key` set to the `CINEAI_ACCESS_TOKEN` value, then open the returned `authorization_url`. Check status with `GET /api/v1/oauth/youtube/status` using the same header. For a terminal request, enter the key locally in your own environment; do not include it in screenshots or chat.
+```python
+!/content/cineai-venv/bin/pip install -q -r /content/cineai-hf-space/requirements.txt
 
-## Limits
+api_log = open('/content/cineai-api.log', 'a')
+api_process = subprocess.Popen(
+    ['/content/cineai-venv/bin/python', '-m', 'uvicorn',
+     'app.main:app', '--host', '0.0.0.0', '--port', '8001'],
+    cwd='/content/cineai-hf-space', env=os.environ.copy(),
+    stdout=api_log, stderr=subprocess.STDOUT
+)
+```
 
-This free test can demonstrate the Google callback while the Space is available. It does not guarantee durable storage or uptime. The Colab GPU worker is still temporary; no automatic daily scheduling, YouTube upload worker, Facebook/Instagram authorization, durable queue, or production publishing is enabled. Do not rely on this test for unattended posting.
+The existing tunnel must still be running on port 8001. Confirm `BASE_URL + '/healthz'` responds with `"ok": true` before proceeding.
+
+## Optional private YouTube upload test
+
+The new endpoint uses the encrypted refresh token and uploads one video to the same authorized channel. It defaults to `private`. Make sure the intended MP4 is present in the current Colab runtime. For example, upload it from your device with `files.upload()` and set `video_path` to the uploaded filename:
+
+```python
+import os, requests
+from pathlib import Path
+
+video_path = Path('/content/your-test-video.mp4')  # set to your actual file
+with video_path.open('rb') as video_file:
+    response = requests.post(
+        BASE_URL + '/api/v1/youtube/upload',
+        headers={'X-CineAI-Key': os.environ['CINEAI_ACCESS_TOKEN']},
+        data={'title': 'CineAI private test', 'privacy_status': 'private'},
+        files={'video': (video_path.name, video_file, 'video/mp4')},
+        timeout=900,
+    )
+print(response.status_code, response.json())
+```
+
+A successful response includes a YouTube video ID and watch URL. Check the video's privacy in YouTube Studio; the endpoint default is private. This is an explicit manual upload test, not automated publishing. Do not share gateway keys, Google client secrets, refresh tokens, or the full authorization URL.
+
+## Still not enabled
+
+No automatic daily schedule, durable storage, production backend, Facebook Page or Instagram authorization, or end-to-end social publishing is configured. Colab and Quick Tunnel are temporary, and Google may restrict uploads from an unverified/test OAuth app. Do not rely on this setup for unattended posting.
