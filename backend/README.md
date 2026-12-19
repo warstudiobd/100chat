@@ -57,7 +57,7 @@ The backend now supports the server-side Google OAuth authorization-code flow. I
 
 ## Temporary Colab test
 
-Create the upload bundle with `python backend/package_colab_test.py`; this produces `cineai-colab-test.zip` at the repository root. The guide in [`FREE_TEST_DEPLOYMENT.md`](FREE_TEST_DEPLOYMENT.md) covers Colab + Quick Tunnel, a private-by-default YouTube upload test, and the temporary-storage limits. This is not production hosting and does not enable scheduled publishing.
+Create the upload bundle with `python backend/package_colab_test.py`; this produces `cineai-colab-test.zip` at the repository root. The guide in [`FREE_TEST_DEPLOYMENT.md`](FREE_TEST_DEPLOYMENT.md) covers Colab + Quick Tunnel, private-by-default uploads, a per-video scheduled queue, and the temporary-storage limits. The in-process scheduler requires the Colab runtime to stay active; it is not production hosting and does not automatically queue finished episodes or publish to Meta platforms.
 
 ## Run on a GPU VPS / private server
 

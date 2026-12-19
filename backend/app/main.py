@@ -5,6 +5,7 @@ and worker status/results are passed back to the client.
 """
 from __future__ import annotations
 
+import asyncio
 import hmac
 import os
 from contextlib import asynccontextmanager
@@ -14,6 +15,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 
 from app.youtube_oauth import router as youtube_oauth_router
+from app.youtube_schedule import router as youtube_schedule_router, schedule_worker
 from app.youtube_upload import router as youtube_upload_router
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
@@ -40,8 +42,13 @@ async def lifespan(app: FastAPI):
         timeout=httpx.Timeout(connect=15.0, read=900.0, write=900.0, pool=15.0),
         follow_redirects=False,
     )
-    yield
-    await app.state.client.aclose()
+    app.state.schedule_task = asyncio.create_task(schedule_worker(app))
+    try:
+        yield
+    finally:
+        app.state.schedule_task.cancel()
+        await asyncio.gather(app.state.schedule_task, return_exceptions=True)
+        await app.state.client.aclose()
 
 
 app = FastAPI(
@@ -52,6 +59,7 @@ app = FastAPI(
 )
 app.include_router(youtube_oauth_router)
 app.include_router(youtube_upload_router)
+app.include_router(youtube_schedule_router)
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 app.add_middleware(
     CORSMiddleware,
