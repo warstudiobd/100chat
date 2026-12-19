@@ -5,7 +5,7 @@ Render asks for a payment card, so this guide switches the temporary test to a D
 ## Create and upload the temporary Space
 
 1. Download `cineai-hf-space.zip` from the workspace to your device, then upload it into a Colab session with `from google.colab import files; files.upload()`.
-2. In Hugging Face account settings, create a **write** access token. Keep it private. In Colab, install the upload library and run the script below; `getpass` hides the token as you type. It creates a **private** Docker Space named `cineai-youtube-oauth-test` under your account, then uploads the package contents. If the free tier does not allow a private Space, stop rather than making the source public without deciding that explicitly.
+2. This free-plan path creates a **public** Docker Space named `cineai-youtube-oauth-test`; the backend source code in the ZIP will be visible to anyone. The ZIP contains no access tokens, OAuth client secrets, or gateway keys. Keep all such secrets only in Space Settings. In Hugging Face account settings, create a **write** access token and keep it private. In Colab, install the upload library and run the script below; `getpass` hides the token as you type.
 
    ```python
    !pip -q install huggingface_hub
@@ -22,7 +22,7 @@ Render asks for a payment card, so this guide switches the temporary test to a D
    api = HfApi(token=token)
    username = api.whoami()['name']
    repo_id = f'{username}/cineai-youtube-oauth-test'
-   api.create_repo(repo_id=repo_id, repo_type='space', space_sdk='docker', private=True, exist_ok=True)
+   api.create_repo(repo_id=repo_id, repo_type='space', space_sdk='docker', private=False, exist_ok=True)
    api.upload_folder(repo_id=repo_id, repo_type='space', folder_path=str(destination))
    print('Space:', f'https://huggingface.co/spaces/{repo_id}')
    ```

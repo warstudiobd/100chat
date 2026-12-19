@@ -17,7 +17,7 @@ app_port: 7860
 pinned: false
 ---
 
-Temporary, single-owner OAuth callback test service. The service does not generate videos or publish automatically. Its local data is ephemeral on free hardware.
+Public source code for a temporary, single-owner OAuth callback test service. Do not add secrets to repository files. The service does not generate videos or publish automatically; its local data is ephemeral on free hardware.
 """
 DOCKERFILE = """FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CINEAI_DATA_DIR=/tmp/cineai-data
