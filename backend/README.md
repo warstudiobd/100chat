@@ -17,7 +17,47 @@ Provide a GPU host (or hosted provider endpoints) running compatible workers for
 
 Each worker URL must accept `POST` with either `application/json` or streamed `multipart/form-data`. Multipart fields are `payload` (the exact CineAI JSON), `media_manifest` (JSON list of slot/name/type/size), and repeated `media` file parts. Workers should return their genuine job response, preferably JSON such as `{ "job_id": "...", "status": "queued", "progress": 0 }`. The gateway forwards the worker response; it does not generate fake progress or output URLs.
 
-The gateway itself **does not bundle** LTX/CogVideoX weights, FaceFusion, Open-Dubbing models, FFmpeg workers, n8n, or social OAuth tokens. Those are separate GPU/worker services, and Facebook/Instagram/YouTube app authorization and reviews remain necessary. The social worker must enforce platform limits and handle retries, token refresh, and scheduled delivery.
+The gateway itself **does not bundle** LTX/CogVideoX weights, FaceFusion, Open-Dubbing models, FFmpeg workers, n8n, or social publishing workers. Those are separate GPU/worker services, and Facebook/Instagram/YouTube app authorization and reviews remain necessary. The social worker must enforce platform limits and handle retries, token refresh, and scheduled delivery. The YouTube OAuth routes below can securely connect one Google account, but they do not upload or schedule videos by themselves.
+
+## YouTube OAuth callback (single-owner setup)
+
+The backend now supports the server-side Google OAuth authorization-code flow. It uses a one-time, expiring `state`, requests only `youtube.upload`, exchanges the code on the server, and encrypts the refresh token at rest. The SQLite database is stored in the persistent Docker volume mounted at `/data`; keep both that volume and `TOKEN_ENCRYPTION_KEY` backed up. The Vercel URL currently used for the static frontend is **not** this backend and must not be used as the callback until the API is actually deployed there.
+
+1. Deploy this FastAPI container on a server with a stable HTTPS origin, persistent writable storage mounted at `/data`, and a reverse proxy that forwards to port 8000. Configure `PUBLIC_BASE_URL` to that origin (no path or trailing slash), plus `TOKEN_ENCRYPTION_KEY`, `YOUTUBE_CLIENT_ID`, and `YOUTUBE_CLIENT_SECRET` in the server's secret manager or `.env` file. Never commit or share those values. Generate a Fernet key with:
+
+   ```bash
+   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+
+2. The exact Google **Authorized redirect URI** is:
+
+   ```text
+   ${PUBLIC_BASE_URL}/api/v1/oauth/youtube/callback
+   ```
+
+   For example, if the deployed backend origin is `https://api.example.com`, enter `https://api.example.com/api/v1/oauth/youtube/callback` in the Google Web application OAuth client. Do not use the Vercel static frontend URL or a temporary Colab tunnel.
+
+3. To initiate authorization from a trusted admin terminal (replace the host with your deployed backend; enter the gateway key locally, never in chat):
+
+   ```bash
+   curl -sS -X POST 'https://api.example.com/api/v1/oauth/youtube/start' \
+     -H 'X-CineAI-Key: YOUR_GATEWAY_KEY'
+   ```
+
+   Open the returned `authorization_url` in a browser and approve access to the intended YouTube account. The callback page confirms success without displaying any tokens.
+
+4. Check connection status from the same trusted admin terminal:
+
+   ```bash
+   curl -sS 'https://api.example.com/api/v1/oauth/youtube/status' \
+     -H 'X-CineAI-Key: YOUR_GATEWAY_KEY'
+   ```
+
+   Disconnect by sending an authenticated `DELETE` to `/api/v1/oauth/youtube/connection`. A successful connection only proves OAuth credentials were saved; actual upload, Facebook/Instagram authorization, daily scheduling, and publishing still require their worker integrations and end-to-end tests.
+
+## Free temporary Docker test
+
+The Hugging Face Spaces upload package can be generated from the current backend with `python backend/package_hf_space.py`. Setup steps and free-tier limitations are documented in [`FREE_TEST_DEPLOYMENT.md`](FREE_TEST_DEPLOYMENT.md). This is only for testing OAuth. Its local SQLite data is ephemeral and it does not enable scheduled publishing.
 
 ## Run on a GPU VPS / private server
 

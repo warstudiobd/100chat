@@ -12,6 +12,8 @@ from uuid import uuid4
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+
+from app.youtube_oauth import router as youtube_oauth_router
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
@@ -47,6 +49,7 @@ app = FastAPI(
     description="Authenticated streaming proxy to configured GPU, dubbing, export, and social workers.",
     lifespan=lifespan,
 )
+app.include_router(youtube_oauth_router)
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
 app.add_middleware(
     CORSMiddleware,

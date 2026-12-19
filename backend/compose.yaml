@@ -3,6 +3,8 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    volumes:
+      - cineai_data:/data
     expose:
       - "8000"
     ports:
@@ -20,3 +22,6 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+
+volumes:
+  cineai_data:
