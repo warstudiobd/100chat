@@ -18,7 +18,8 @@ from app.youtube_oauth import router as youtube_oauth_router
 from app.youtube_schedule import router as youtube_schedule_router, schedule_worker
 from app.youtube_upload import router as youtube_upload_router
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 SERVICE_ENV = {
     "orchestrator": "OPENMONTAGE_URL",
@@ -70,6 +71,22 @@ app.add_middleware(
     expose_headers=["X-Request-ID"],
     max_age=600,
 )
+
+
+NOT_FOUND_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1115;color:#e8e9ee;font-family:system-ui,sans-serif;text-align:center}
+h1{font-size:4rem;margin:0}p{color:#9aa0ad}a{color:#8ab4ff}</style></head><body><main>
+<h1>404</h1><p>This page doesn't exist.</p><p><a href="/healthz">Service status</a> &middot; <a href="/docs">API docs</a></p></main></body></html>"""
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 404 and exc.detail == "Not Found":
+        if "text/html" in request.headers.get("accept", ""):
+            return HTMLResponse(NOT_FOUND_HTML, status_code=404)
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
 @app.api_route("/healthz", methods=["GET", "POST"])
