@@ -1,14 +1,16 @@
-# CineAI Studio
+# CineAI Studio — Horror & Psycho Edition
+
+A suspense-focused creator workspace with horror prompt presets, atmospheric shot controls, eerie Bangla voice profiles, ambience-aware long-form timelines, and mock late-night social publishing plans.
 
 A mobile-first video production and Bangla localization dashboard, built as a single offline-capable Android WebView app and a static web app. It is a **mockable frontend** for LTX-Video/CogVideoX, FaceFusion/OpenJutsu, Open-Dubbing, and FFmpeg worker APIs; it does not bundle those GPU services.
 
 ## Studio modules
 
-- **Video Generator:** text-to-video, image-to-video, video-to-video, and OpenMontage script → storyboard → render requests; prompt, negative prompt, reference preview, model, ratio, and 5–60 second duration.
-- **Auto-Publish Scheduler:** mock YouTube, Facebook Page, and Instagram account toggles; up to five daily schedule slots, 1–60 minute duration routing, optional 60–90 second vertical Reel trim requests, quota estimate, Bangla-dub badges, and a persistent local upload-queue preview.
+- **Video Generator:** horror/psychological preset chips (abandoned 3 AM corridor, delayed mirror, fog village, interrogation mind-game, flickering hospital), text/image/video-to-video, and OpenMontage script → storyboard → render; negative prompt, lighting mood, camera style, model, aspect ratio, and 5–60 second duration.
+- **Auto-Publish Scheduler:** mock YouTube, Facebook Page, and Instagram account toggles; up to five late-night schedule slots, 1–60 minute full-story routing, optional 45–90 second vertical suspense-Reel trim requests, Bangla horror title/hashtag suggestions, genre tags, quota estimate, Bangla-dub badges, and a persistent local upload-queue preview.
 - **Face & Character Swap:** image, video, and 1–4 character modes with local previews, blend strength, and background/outfit toggles.
-- **Bangla Dubbing:** auto-detect or specify Chinese, Hindi, English, Arabic, Korean, Japanese, Spanish, or other language; choose Bangla subtitles/dub, edit sample utterances, and set character voice profiles by gender, age, preset, and speed.
-- **Movie Timeline:** add/reorder/remove scenes, calculate multi-hour runtime, create a 70–150 minute feature-drama outline, and prepare 720p/1080p/4K stitch requests.
+- **Bangla Dubbing:** auto-detect or specify Chinese, Hindi, English, Arabic, Korean, Japanese, Spanish, or other language; edit horror/psycho sample utterances; set generic voice profiles by gender, age, preset, and 0.70×–1.50× speed; and request subtle eerie reverb while preserving ambience/SFX metadata.
+- **Movie Timeline:** add/reorder/remove scenes, calculate multi-hour runtime, create a 70–150 minute horror/psychological feature outline, assign Rain/Heartbeat/Drone/Silence ambience layers, and prepare 720p/1080p/4K stitch requests.
 - **Backend settings:** configure HTTPS endpoints, switch between demo and live mode, and inspect/copy the exact JSON payload for each task.
 
 ### Demo and live modes
