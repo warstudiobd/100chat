@@ -1,49 +1,44 @@
-# OpenMontage Pocket Studio
+# CineAI Studio
 
-A small, offline-first Android companion inspired by [OpenMontage](https://github.com/OpenMontageInc/OpenMontage). It prepares structured requests for text-to-video, image-to-video, video-to-video, image swap, video swap, feature-length drama planning (70–150 minutes), and video localization into Bangla.
+A mobile-first video production and Bangla localization dashboard, built as a single offline-capable Android WebView app and a static web app. It is a **mockable frontend** for LTX-Video/CogVideoX, FaceFusion/OpenJutsu, Open-Dubbing, and FFmpeg worker APIs; it does not bundle those GPU services.
 
-## What it does
+## Studio modules
 
-- Builds workflow-specific prompts with direction, format, duration, mood, scene count, and sound settings.
-- Lets you attach starting images, source video, and replacement-reference images using Android's file picker.
-- Shares the request and selected media together via Android's native share sheet when the receiving app supports attachments.
-- Drafts feature-film drama development requests for runtimes from 70 to 150 minutes, with act/sequence and scene timing requirements.
-- Creates video localization requests for auto-detected or specified source languages (including Chinese, English, Hindi, and others), always targeting Bangla subtitles and/or dubbing.
-- Maps named characters to generic synthetic voice profiles by voice presentation and age range (child, teen, adult, older adult); it does not clone an actor's voice.
-- Includes four starter recipes for documentary, product, animation, and social-video concepts.
-- Saves drafts locally on the device using WebView storage; media and drafts are not uploaded.
-- Works offline after installation.
+- **Video Generator:** text-to-video, image-to-video, and video-to-video request controls; prompt, negative prompt, reference preview, model, ratio, and 5–60 second duration.
+- **Face & Character Swap:** image, video, and 1–4 character modes with local previews, blend strength, and background/outfit toggles.
+- **Bangla Dubbing:** auto-detect or specify Chinese, Hindi, English, Arabic, Korean, Japanese, Spanish, or other language; choose Bangla subtitles/dub, edit sample utterances, and set character voice profiles by gender, age, preset, and speed.
+- **Movie Timeline:** add/reorder/remove scenes, calculate multi-hour runtime, create a 70–150 minute feature-drama outline, and prepare 720p/1080p/4K stitch requests.
+- **Backend settings:** configure HTTPS endpoints, switch between demo and live mode, and inspect/copy the exact JSON payload for each task.
 
-**Pocket Studio is a prompt-and-media handoff app; it does not run AI generation or render videos itself.** Actual generation requires an OpenMontage tool/provider workflow that supports the selected operation and inputs. Image/video swap availability depends on the configured provider; the prompt cannot add a capability a provider does not have.
+### Demo and live modes
+
+Demo mode runs simulated progress and updates mock shots/timeline metadata locally. It does not create real video, translated subtitles, or dubbed audio. The browser voice-preview control uses the device's speech engine if it has a Bangla voice; it is not a production dub.
+
+Live mode posts the selected JSON payload to the configured HTTPS endpoint. Web backends must permit browser CORS. The Android shell sends requests through a native HTTPS bridge to avoid WebView CORS restrictions. Payloads include the selected media's name/type/size metadata; connect an upload-capable worker to transfer media bytes and return real outputs. Do not put provider secrets in public endpoint URLs.
+
+Backend settings are saved on the device; timeline state lasts for the current session. Local media is previewed with temporary object URLs. The static web deployment does not upload or persist media.
+
+## Online web app
+
+[Vercel deployment](https://openmontage-pocket-studio.vercel.app) — the project is under the connected Vercel team's access policy. The `link.work` domain was not configured because its DNS currently points to another host.
 
 ## Build an installable APK
 
-### GitHub Actions
+The `Build Android APK` GitHub Actions workflow runs on Android app changes and can also be started manually from **Actions**. Download `openmontage-pocket-debug-apk` from a completed run; extract `app-debug.apk` and install it on Android.
 
-The `Build Android APK` workflow builds on pushes that change the Android app and can also be started manually from the repository's **Actions** tab (`workflow_dispatch`). Download `openmontage-pocket-debug-apk` from the completed run's artifacts. The output is a debug-signed APK suitable for direct installation/testing (Android may prompt you to allow installs from your download source).
-
-### Local build
-
-Requirements: JDK 17, Android SDK Platform 35, and Gradle 8.9.
+Local requirements: JDK 17, Android SDK Platform 35, and Gradle 8.9.
 
 ```bash
 gradle --no-daemon assembleDebug
-```
-
-The APK is created at `app/build/outputs/apk/debug/app-debug.apk`.
-
-## Install with Android Debug Bridge
-
-```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Project layout
+## Source layout
 
-- `app/src/main/assets/index.html` — offline-first brief builder.
-- `app/src/main/java/com/openmontage/pocket/MainActivity.java` — Android WebView shell, media picker, and native share/copy bridge.
+- `app/src/main/assets/index.html` — complete single-page web/mobile studio.
+- `app/src/main/java/com/openmontage/pocket/MainActivity.java` — Android WebView, file picker, media share, clipboard, and HTTPS JSON bridge.
 - `.github/workflows/android-apk.yml` — APK build and artifact upload.
 
-## Upstream project & license
+## License
 
-This community companion is based on the creative-brief and video-production workflow of OpenMontage. It does not bundle OpenMontage's Python video-production runtime or its Backlot server. OpenMontage is licensed under the GNU Affero General Public License v3.0; this companion is distributed under the same license. See [`LICENSE`](LICENSE) and the upstream [OpenMontage repository](https://github.com/OpenMontageInc/OpenMontage).
+Distributed under AGPL-3.0; see [`LICENSE`](LICENSE). Inspired by [OpenMontage](https://github.com/OpenMontageInc/OpenMontage); no upstream Python rendering runtime is bundled.

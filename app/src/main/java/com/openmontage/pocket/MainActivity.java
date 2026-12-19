@@ -13,8 +13,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Iterator;
+
+import javax.net.ssl.HttpsURLConnection;
 
 public final class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4102;
@@ -59,7 +68,8 @@ public final class MainActivity extends Activity {
         Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
         if (result != null) {
             String slot = activeMediaSlot;
-            selectedMedia.keySet().removeIf(key -> key.startsWith(slot + ":"));
+            Iterator<String> keys = selectedMedia.keySet().iterator();
+            while (keys.hasNext()) if (keys.next().startsWith(slot + ":")) keys.remove();
             for (int i = 0; i < result.length; i++) selectedMedia.put(slot + ":" + i, result[i]);
         }
         if (fileChooserCallback != null) {
@@ -110,6 +120,65 @@ public final class MainActivity extends Activity {
                 send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivity(Intent.createChooser(send, "Send OpenMontage request"));
             });
+        }
+
+        @JavascriptInterface
+        public void postJson(String requestId, String endpoint, String body) {
+            if (body == null || body.length() > 4_000_000) {
+                deliverApiResult(requestId, false, 0, "", "Request body is too large");
+                return;
+            }
+            new Thread(() -> {
+                HttpsURLConnection connection = null;
+                try {
+                    URL url = new URL(endpoint);
+                    if (!"https".equalsIgnoreCase(url.getProtocol()) || url.getUserInfo() != null) {
+                        throw new IllegalArgumentException("Only HTTPS API endpoints are allowed");
+                    }
+                    connection = (HttpsURLConnection) url.openConnection();
+                    connection.setRequestMethod("POST");
+                    connection.setConnectTimeout(15_000);
+                    connection.setReadTimeout(60_000);
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    connection.setRequestProperty("Accept", "application/json");
+                    byte[] payload = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    connection.setFixedLengthStreamingMode(payload.length);
+                    try (OutputStream output = connection.getOutputStream()) { output.write(payload); }
+                    int status = connection.getResponseCode();
+                    InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+                    String response = "";
+                    if (stream != null) {
+                        try (InputStream input = stream; ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+                            byte[] buffer = new byte[8192];
+                            int read;
+                            while ((read = input.read(buffer)) != -1) {
+                                if (bytes.size() + read > 512_000) throw new IllegalStateException("API response is too large");
+                                bytes.write(buffer, 0, read);
+                            }
+                            response = bytes.toString("UTF-8");
+                        }
+                    }
+                    deliverApiResult(requestId, status >= 200 && status < 300, status, response, "");
+                } catch (Exception error) {
+                    deliverApiResult(requestId, false, 0, "", error.getMessage() == null ? "Network request failed" : error.getMessage());
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+            }, "cineai-api-request").start();
+        }
+
+        private void deliverApiResult(String requestId, boolean ok, int status, String body, String error) {
+            try {
+                JSONObject result = new JSONObject();
+                result.put("ok", ok);
+                result.put("status", status);
+                result.put("body", body);
+                result.put("error", error);
+                String script = "window.__nativeApiResult && window.__nativeApiResult("
+                    + JSONObject.quote(requestId) + "," + JSONObject.quote(result.toString()) + ")";
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(script, null); });
+            } catch (Exception ignored) { }
         }
 
         @JavascriptInterface
