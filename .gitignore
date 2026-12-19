@@ -1,7 +1,15 @@
+# Python cache and test outputs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
 # Android / Gradle outputs
 .gradle/
 **/build/
 local.properties
+.env
+.env.*
+!.env.example
 *.apk
 *.aab
 *.jks
