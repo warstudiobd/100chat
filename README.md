@@ -4,7 +4,8 @@ A mobile-first video production and Bangla localization dashboard, built as a si
 
 ## Studio modules
 
-- **Video Generator:** text-to-video, image-to-video, and video-to-video request controls; prompt, negative prompt, reference preview, model, ratio, and 5–60 second duration.
+- **Video Generator:** text-to-video, image-to-video, video-to-video, and OpenMontage script → storyboard → render requests; prompt, negative prompt, reference preview, model, ratio, and 5–60 second duration.
+- **Auto-Publish Scheduler:** mock YouTube, Facebook Page, and Instagram account toggles; up to five daily schedule slots, 1–60 minute duration routing, optional 60–90 second vertical Reel trim requests, quota estimate, Bangla-dub badges, and a persistent local upload-queue preview.
 - **Face & Character Swap:** image, video, and 1–4 character modes with local previews, blend strength, and background/outfit toggles.
 - **Bangla Dubbing:** auto-detect or specify Chinese, Hindi, English, Arabic, Korean, Japanese, Spanish, or other language; choose Bangla subtitles/dub, edit sample utterances, and set character voice profiles by gender, age, preset, and speed.
 - **Movie Timeline:** add/reorder/remove scenes, calculate multi-hour runtime, create a 70–150 minute feature-drama outline, and prepare 720p/1080p/4K stitch requests.
@@ -14,7 +15,9 @@ A mobile-first video production and Bangla localization dashboard, built as a si
 
 Demo mode runs simulated progress and updates mock shots/timeline metadata locally. It does not create real video, translated subtitles, or dubbed audio. The browser voice-preview control uses the device's speech engine if it has a Bangla voice; it is not a production dub.
 
-Live mode posts the selected JSON payload to the configured HTTPS endpoint. Web backends must permit browser CORS. The Android shell sends requests through a native HTTPS bridge to avoid WebView CORS restrictions. Payloads include the selected media's name/type/size metadata; connect an upload-capable worker to transfer media bytes and return real outputs. Do not put provider secrets in public endpoint URLs.
+Live mode posts the selected JSON payload to the configured HTTPS endpoint. The settings modal includes OpenMontage orchestration, video, face-swap, Open-Dubbing, FFmpeg, and social-publishing webhook endpoints. Web backends must permit browser CORS. The Android shell sends requests through a native HTTPS bridge to avoid WebView CORS restrictions. Payloads include the selected media's name/type/size metadata; connect an upload-capable worker to transfer media bytes and return real outputs. Do not put provider secrets in public endpoint URLs.
+
+The scheduler's account switches are deliberately **mock status controls**, not OAuth connections. Its demo queue simulates success locally and never uploads. Live publication requires an authorized n8n/cron worker that handles platform OAuth, account eligibility, duration rules, retries, quotas, and platform-specific API responses. The quota figure is an illustrative estimate, not a guaranteed YouTube API cost; verify current API policies and quotas before scheduling production uploads.
 
 Backend settings are saved on the device; timeline state lasts for the current session. Local media is previewed with temporary object URLs. The static web deployment does not upload or persist media.
 
