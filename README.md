@@ -1,12 +1,15 @@
 # OpenMontage Pocket Studio
 
-A small, offline-first Android companion inspired by [OpenMontage](https://github.com/OpenMontageInc/OpenMontage). It prepares structured production requests for five workflows: text-to-video, image-to-video, video-to-video, image swap, and video swap.
+A small, offline-first Android companion inspired by [OpenMontage](https://github.com/OpenMontageInc/OpenMontage). It prepares structured requests for text-to-video, image-to-video, video-to-video, image swap, video swap, feature-length drama planning (70–150 minutes), and video localization into Bangla.
 
 ## What it does
 
 - Builds workflow-specific prompts with direction, format, duration, mood, scene count, and sound settings.
 - Lets you attach starting images, source video, and replacement-reference images using Android's file picker.
 - Shares the request and selected media together via Android's native share sheet when the receiving app supports attachments.
+- Drafts feature-film drama development requests for runtimes from 70 to 150 minutes, with act/sequence and scene timing requirements.
+- Creates video localization requests for auto-detected or specified source languages (including Chinese, English, Hindi, and others), always targeting Bangla subtitles and/or dubbing.
+- Maps named characters to generic synthetic voice profiles by voice presentation and age range (child, teen, adult, older adult); it does not clone an actor's voice.
 - Includes four starter recipes for documentary, product, animation, and social-video concepts.
 - Saves drafts locally on the device using WebView storage; media and drafts are not uploaded.
 - Works offline after installation.

@@ -20,6 +20,7 @@ public final class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 4102;
     private WebView webView;
     private ValueCallback<Uri[]> fileChooserCallback;
+    private volatile String activeMediaSlot = "media";
     private final LinkedHashMap<String, Uri> selectedMedia = new LinkedHashMap<>();
 
     @Override
@@ -57,7 +58,9 @@ public final class MainActivity extends Activity {
         if (requestCode != FILE_CHOOSER_REQUEST) return;
         Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
         if (result != null) {
-            for (Uri uri : result) selectedMedia.put(uri.toString(), uri);
+            String slot = activeMediaSlot;
+            selectedMedia.keySet().removeIf(key -> key.startsWith(slot + ":"));
+            for (int i = 0; i < result.length; i++) selectedMedia.put(slot + ":" + i, result[i]);
         }
         if (fileChooserCallback != null) {
             fileChooserCallback.onReceiveValue(result);
@@ -117,6 +120,11 @@ public final class MainActivity extends Activity {
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("OpenMontage request", text));
                 Toast.makeText(MainActivity.this, "Request copied", Toast.LENGTH_SHORT).show();
             });
+        }
+
+        @JavascriptInterface
+        public void setActiveSlot(String slot) {
+            activeMediaSlot = slot == null ? "media" : slot.replaceAll("[^a-zA-Z0-9_-]", "");
         }
 
         @JavascriptInterface
